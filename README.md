@@ -1,5 +1,7 @@
 # ScrapMatch
 
+**[Open the live app](https://sanilsharpsheep.github.io/scrapmatch/)** · [Public code](https://github.com/SanilSharpsheep/scrapmatch)
+
 Which piece of scrap should I check first, and why?
 
 You type in a rectangular part. ScrapMatch checks every offcut you have measured, tries the part turned 90° if you allow it, and tells you which bin to look in. A to-scale drawing shows how it fits.
@@ -216,14 +218,12 @@ The original Windows installation from December 16 remains separate from the 1.1
 
 Still to check by hand: a real phone and its camera, scanning a paper label, Safari and Firefox, a screen reader, and paper from a real printer. An automated scan finds only some accessibility problems, so it does not prove the app meets WCAG.
 
-## Publishing (not done yet)
+## Publishing
 
-Nothing has been published. When you decide to:
+The live app is at https://sanilsharpsheep.github.io/scrapmatch/ and the code is at https://github.com/SanilSharpsheep/scrapmatch. Each push to `main` runs lint and the unit tests, builds the app and updates the live site with GitHub Pages. The steps are in `.github/workflows/pages.yml`.
 
-1. Look for anything private first: photos, names, `.env` files, exported data. Run `git status` and read the list before the first commit.
-2. Create a public GitHub repository. The contest requires a public code link. In its settings, open **Pages** and choose **GitHub Actions** as the source.
-3. Push the code to the `main` branch. `.github/workflows/pages.yml` then runs lint and the unit tests, builds the app and puts it online with GitHub Pages.
-4. Open the live link signed out and in a private window. Run the 30-second path there and on a phone.
-5. Check that this README shows on the repository page.
+Before each push, look for anything private: photos, names, `.env` files and exported lists. GitHub keeps old versions, so removing something later does not fully hide it.
+
+December 25, 2026: the live app was opened signed out in Google Chrome at 1440 × 900 and at a 390 × 844 phone size. The sample gave A1, then B2 with rotation, then C4 at 79 mm. A saved piece was still there after a refresh, the fonts loaded and no page errors were logged. This was not a real phone.
 
 See [CREDITS.md](CREDITS.md) and [DEMO.md](DEMO.md).
