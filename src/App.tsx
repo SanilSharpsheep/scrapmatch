@@ -1,0 +1,363 @@
+import { Plus, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { DeleteDialog, UndoDialog, UseDialog } from './components/ConfirmDialogs'
+import { FindView, type Finder } from './components/FindView'
+import { Inventory } from './components/Inventory'
+import { MaterialSprite } from './components/MaterialArt'
+import { InventorySummary } from './components/InventorySummary'
+import { LabelsPanel } from './components/Labels'
+import { ReuseHistory } from './components/ReuseHistory'
+import { compareWithHere } from './components/scanned'
+import { ScannedPiece } from './components/ScannedPiece'
+import { ShareList } from './components/ShareList'
+import { StockEditor } from './components/StockEditor'
+import { StoreProblem } from './data/rules'
+import { SAMPLE_REQUEST, sampleInventory } from './data/sample'
+import { MemoryStore, PersonalStore, type Store } from './data/store'
+import { isLabelHash, readLabelHash } from './domain/label'
+import { EMPTY_REQUEST } from './domain/request'
+import type { Match, PartRequest, Reuse, Stock } from './domain/types'
+import { useStoreState } from './lib/hooks'
+
+const VIEWS = { find: 'Find a piece', inventory: 'Inventory', history: 'History' } as const
+/** 'piece' is what opens after scanning a label. It has no tab of its own. */
+type View = keyof typeof VIEWS | 'piece'
+
+const currentHash = () => window.location.hash.slice(1)
+const toView = (hash: string): View => (Object.hasOwn(VIEWS, hash) ? (hash as View) : isLabelHash(hash) ? 'piece' : 'find')
+
+const SAVED_NOTE = 'Saved in this browser on this device. Clearing site data can remove your inventory.'
+
+type DialogState =
+  | { kind: 'edit'; stock?: Stock; leftoverOf?: Reuse }
+  | { kind: 'undo'; reuse: Reuse; leftovers: Stock[] }
+  | { kind: 'delete'; stock: Stock }
+  | { kind: 'use'; match: Match; request: PartRequest }
+
+type Notice = { text: string; undo?: Reuse; problem?: boolean; id: number }
+
+const startSample = () => new MemoryStore('sample', sampleInventory())
+const sampleFinder = (): Finder => ({ draft: { ...SAMPLE_REQUEST }, submitted: true, attempted: true, selectedId: null })
+
+export function App() {
+  const [personal] = useState(() => new PersonalStore())
+  const [temporary, setTemporary] = useState<MemoryStore | null>(null)
+  const [sample, setSample] = useState<MemoryStore | null>(() => (currentHash() === 'sample' ? startSample() : null))
+  const store: Store = sample ?? temporary ?? personal
+
+  const [view, setView] = useState<View>(() => toView(currentHash()))
+  const [scanned, setScanned] = useState(() => readLabelHash(currentHash()))
+  const [ownFinder, setOwnFinder] = useState<Finder>({ draft: EMPTY_REQUEST, submitted: false, attempted: false, selectedId: null })
+  const [exampleFinder, setExampleFinder] = useState<Finder>(sampleFinder)
+  const [dialog, setDialog] = useState<DialogState | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+
+  const state = useStoreState(store)
+  const personalState = useStoreState(personal)
+  const data = state.status === 'ready' ? state.data : { stock: [], history: [], removed: [] }
+
+  useEffect(() => {
+    personal.open()
+    return () => personal.close()
+  }, [personal])
+
+  const openSample = useCallback(() => {
+    setSample(startSample())
+    setExampleFinder(sampleFinder())
+    setNotice(null)
+    setDialog(null)
+    window.location.hash = 'find'
+  }, [])
+  const leaveSample = () => {
+    setSample(null)
+    setNotice(null)
+  }
+
+  // Simple page switching with the part of the address after "#". A link that
+  // ends in #sample opens the sample straight away, which is handy for judges.
+  const firstView = useRef(true)
+  useEffect(() => {
+    const onHash = () => {
+      if (currentHash() === 'sample') openSample()
+      else {
+        setView(toView(currentHash()))
+        setScanned(readLabelHash(currentHash()))
+        // The Back button should not leave a dialog floating over another page.
+        setDialog(null)
+        setNotice(null)
+      }
+    }
+    if (currentHash() === 'sample') window.history.replaceState(null, '', '#find')
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [openSample])
+  useEffect(() => {
+    document.title = `${view === 'piece' ? 'Scanned label' : VIEWS[view]} | ScrapMatch`
+    if (firstView.current) firstView.current = false
+    else document.getElementById('view-title')?.focus()
+  }, [view])
+
+  // Remember the half-finished personal form between visits.
+  const draftReady = useRef(false)
+  useEffect(() => {
+    void personal.loadDraft().then((draft) => {
+      if (draft) setOwnFinder((old) => (old.draft === EMPTY_REQUEST ? { ...old, draft: { ...EMPTY_REQUEST, ...draft } } : old))
+      draftReady.current = true
+    })
+  }, [personal])
+  useEffect(() => {
+    if (!draftReady.current) return
+    const timer = window.setTimeout(() => void personal.saveDraft(ownFinder.draft), 300)
+    return () => window.clearTimeout(timer)
+  }, [personal, ownFinder.draft])
+
+  const tell = (text: string, extra: Partial<Notice> = {}) => setNotice({ text, id: Date.now(), ...extra })
+  const undoNow = async (reuse: Reuse) => {
+    await store.undoReuse(reuse.id)
+    setDialog(null)
+    tell(`${reuse.stock.displayId} is available again in ${reuse.stock.bin}.`)
+  }
+  const undo = async (reuse: Reuse) => {
+    // Undoing also removes saved leftovers, so ask first when there are any.
+    const leftovers = data.stock.filter((s) => s.cutFrom === reuse.id)
+    if (leftovers.length > 0) {
+      setDialog({ kind: 'undo', reuse, leftovers })
+      return
+    }
+    try {
+      await undoNow(reuse)
+    } catch (error) {
+      tell(error instanceof StoreProblem ? error.message : 'That could not be undone. Nothing was changed.', { problem: true })
+    }
+  }
+  const addLeftover = (reuse: Reuse) => setDialog({ kind: 'edit', leftoverOf: reuse })
+
+  const loading = state.status === 'loading'
+  const broken = personalState.status === 'failed' && !temporary && !sample
+  const savedNote = sample
+    ? 'Sample pieces are fictional and stay separate from your own.'
+    : temporary
+      ? 'Temporary session. These pieces disappear when you close or refresh this page.'
+      : SAVED_NOTE
+
+  return (
+    <>
+      <MaterialSprite />
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('view-title')?.focus() }}>
+        Skip to content
+      </a>
+      <header className="top">
+        <a className="brand" href="#find" aria-label="ScrapMatch, find a piece">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <rect x="4" y="2" width="24" height="28" rx="2" className="brand-stock" />
+            <rect x="9" y="11" width="11" height="14" className="brand-part" />
+          </svg>
+          ScrapMatch
+        </a>
+        <nav aria-label="Main">
+          {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((key) => (
+            <a key={key} href={`#${key}`} aria-current={view === key ? 'page' : undefined}>
+              {VIEWS[key]}
+            </a>
+          ))}
+        </nav>
+        <button type="button" className="button add" onClick={() => setDialog({ kind: 'edit' })} disabled={broken || loading}>
+          <Plus size={18} aria-hidden="true" /> Add piece
+        </button>
+      </header>
+
+      {sample && (
+        <aside className="mode-bar" aria-label="Sample mode">
+          <p>
+            <strong>Sample data</strong> <span>Fictional pieces, never saved. Refreshing takes you back to your own inventory.</span>
+          </p>
+          <div className="button-row">
+            <button type="button" className="button small" onClick={openSample}>
+              <RotateCcw size={16} aria-hidden="true" /> Reset sample
+            </button>
+            <button type="button" className="button small" onClick={leaveSample}>
+              Back to my inventory
+            </button>
+          </div>
+        </aside>
+      )}
+      {temporary && !sample && (
+        <aside className="mode-bar mode-warning" aria-label="Temporary session">
+          <p>
+            <strong>Temporary session</strong> <span>Nothing is being saved. Pieces disappear when you close or refresh this page.</span>
+          </p>
+        </aside>
+      )}
+      {broken && personalState.status === 'failed' && (
+        <aside className="mode-bar mode-warning" role="alert">
+          <p>
+            <strong>Storage unavailable</strong> <span>{personalState.message} Nothing was deleted.</span>
+          </p>
+          <div className="button-row">
+            <button type="button" className="button small" onClick={() => personal.open()}>
+              Try again
+            </button>
+            <button type="button" className="button small" onClick={() => setTemporary(new MemoryStore('temporary'))}>
+              Use a temporary session
+            </button>
+          </div>
+        </aside>
+      )}
+
+      <main id="main">
+        {notice && (
+          <NoticeBar key={notice.id} notice={notice} onUndo={undo} onLeftover={addLeftover} />
+        )}
+        {view === 'find' && (
+          <FindView
+            key={sample ? 'sample' : 'own'}
+            finder={sample ? exampleFinder : ownFinder}
+            setFinder={sample ? setExampleFinder : setOwnFinder}
+            inventory={data.stock}
+            sample={sample !== null}
+            samplePrice={SAMPLE_REQUEST.price}
+            onAdd={() => !broken && setDialog({ kind: 'edit' })}
+            onSample={openSample}
+            onUse={(match, request) => setDialog({ kind: 'use', match, request })}
+          />
+        )}
+        {view !== 'find' && loading && <p className="quiet page">Opening your inventory</p>}
+        {view === 'piece' && !loading && (
+          <ScannedPiece
+            details={scanned}
+            here={scanned ? compareWithHere(scanned, data.stock) : { message: '', warn: true }}
+            onAdd={async () => {
+              if (!scanned) return
+              try {
+                await store.addStock(scanned)
+                tell(`${scanned.displayId} added in ${scanned.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`)
+              } catch (error) {
+                tell(error instanceof StoreProblem ? error.message : 'That piece could not be added.', { problem: true })
+              }
+            }}
+          />
+        )}
+        {view === 'inventory' && !loading && (
+          <Inventory
+            stock={data.stock}
+            savedNote={savedNote}
+            summary={<InventorySummary stock={data.stock} history={data.history} sample={sample !== null} />}
+            onAdd={() => !broken && setDialog({ kind: 'edit' })}
+            onEdit={(stock) => setDialog({ kind: 'edit', stock })}
+            onDelete={(stock) => setDialog({ kind: 'delete', stock })}
+            onSample={sample ? undefined : openSample}
+            movePanel={
+              !sample &&
+              !broken && (
+                <>
+                <LabelsPanel stock={data.stock.filter((s) => s.status === 'available')} />
+                <ShareList
+                  list={data}
+                  onCombine={(theirs, reviewed) => store.combine(theirs, reviewed)}
+                  onAddMany={(pieces) => store.addMany(pieces)}
+                  onDone={(text, problem) => {
+                    tell(text, { problem })
+                    window.scrollTo({ top: 0 })
+                  }}
+                />
+                </>
+              )
+            }
+          />
+        )}
+        {view === 'history' && !loading && (
+          <ReuseHistory
+            history={data.history}
+            stock={data.stock}
+            sample={sample !== null}
+            onUndo={undo}
+            onLeftover={addLeftover}
+          />
+        )}
+      </main>
+
+      <footer className="foot">
+        <p>{view !== 'inventory' && savedNote}</p>
+        {!sample && (view !== 'find' || ownFinder.submitted) && (
+          <button type="button" className="button small" onClick={openSample}>
+            Try sample project
+          </button>
+        )}
+      </footer>
+
+      {dialog?.kind === 'edit' && (
+        <StockEditor
+          stock={dialog.stock}
+          leftoverOf={dialog.leftoverOf}
+          takenIds={[...data.stock.map((s) => s.displayId), ...data.history.map((h) => h.stock.displayId)]}
+          note={sample ? 'Sample data. This piece disappears when you reset or leave the sample.' : undefined}
+          onClose={() => setDialog(null)}
+          onSave={async (input) => {
+            if (dialog.stock) await store.updateStock(dialog.stock.id, dialog.stock.revision, input)
+            else await store.addStock(input, dialog.leftoverOf?.id)
+            setDialog(null)
+            tell(
+              `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
+            )
+          }}
+        />
+      )}
+      {dialog?.kind === 'delete' && (
+        <DeleteDialog
+          stock={dialog.stock}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            await store.removeStock(dialog.stock.id, dialog.stock.revision)
+            setDialog(null)
+            tell(`${dialog.stock.displayId} deleted.`)
+          }}
+        />
+      )}
+      {dialog?.kind === 'undo' && (
+        <UndoDialog
+          reuse={dialog.reuse}
+          leftovers={dialog.leftovers}
+          onClose={() => setDialog(null)}
+          onConfirm={() => undoNow(dialog.reuse)}
+        />
+      )}
+      {dialog?.kind === 'use' && (
+        <UseDialog
+          match={dialog.match}
+          request={dialog.request}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            const reuse = await store.confirmReuse(dialog.match.stock, dialog.request)
+            setDialog(null)
+            tell(`${reuse.stock.displayId} marked as used and recorded in History.`, { undo: reuse })
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** Takes focus when it appears, so keyboard and screen reader users land on the outcome. */
+function NoticeBar({ notice, onUndo, onLeftover }: {
+  notice: Notice
+  onUndo: (reuse: Reuse) => void
+  onLeftover: (reuse: Reuse) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => ref.current?.focus(), [])
+  return (
+    <div ref={ref} tabIndex={-1} className={`notice notice-bar ${notice.problem ? 'notice-warning' : 'notice-ok'}`} data-testid="notice">
+      <p>{notice.text}</p>
+      {notice.undo && (
+        <div className="button-row">
+          <button type="button" className="button small" onClick={() => notice.undo && onUndo(notice.undo)}>
+            Undo
+          </button>
+          <button type="button" className="button small" onClick={() => notice.undo && onLeftover(notice.undo)}>
+            Add what is left
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

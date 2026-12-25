@@ -1,0 +1,42 @@
+.material-sprite { position: absolute; }
+.rack { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 26px 28px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; max-width: 100%; overflow-x: auto; }
+.rack-empty { margin: 0; color: var(--ink-soft); }
+.rack-shelf { display: flex; flex-direction: column; width: fit-content; max-width: 100%; }
+.rack-pieces { position: relative; max-width: 100%; }
+.rack-piece { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; display: block; animation: rack-in 260ms ease-out both; }
+.rack-piece svg { display: block; overflow: visible; }
+.rack-edge { stroke: var(--steel); stroke-width: 2; }
+.rack-edge-under { stroke: var(--ink); stroke-width: 5; }
+.rack-piece.is-locked { cursor: default; }
+.rack-edge-match { stroke: var(--scribe); stroke-width: 2.5; stroke-dasharray: none; }
+.rack-stamp { font-family: var(--mono); font-size: 10px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.rack-piece.is-dim svg rect { opacity: 0.5; }
+.rack-piece.is-dim::before { content: '\2715'; position: absolute; top: 2px; right: 4px; z-index: 1; font: 700 12px/1 var(--mono); color: var(--ink); background: var(--surface); padding: 1px 3px; border: 1px solid var(--ink); }
+.rack-piece::after { content: ''; position: absolute; inset: min(0px, calc((100% - 24px) / 2)); }
+.rack-piece.is-selected { outline: 4px solid var(--ink); outline-offset: 3px; z-index: 2; }
+.rack-piece:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 7px var(--scribe); z-index: 3; }
+.rack-piece.is-selected:focus-visible { outline-color: var(--ink); }
+.rack-badge { position: absolute; transform: translate(-100%, -8px); margin-left: 8px; pointer-events: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--scribe); color: var(--ink); font: 700 11px/20px var(--mono); text-align: center; border: 2px solid var(--ink); white-space: nowrap; z-index: 4; }
+.rack-best { font-weight: 700; }
+.rack-rail { display: flex; align-items: center; height: 10px; margin: 8px 0 4px; padding: 0 8px; background: var(--steel); border-radius: 2px; }
+.rack-plate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; background: var(--surface); color: var(--ink); border: 2px solid var(--steel-2); border-radius: 2px; font: 700 11px/14px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.rack-toggle { display: inline-flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 0 0 12px; padding: 0; }
+.rack-toggle legend { padding: 0; }
+.rack-toggle label { position: relative; padding: 6px 14px; cursor: pointer; font-weight: 600; }
+.rack-toggle input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rack-toggle label:has(input:checked) { background: var(--ink); color: var(--surface); }
+.rack-toggle label:has(input:focus-visible) { outline: 3px solid var(--scribe); outline-offset: -3px; }
+.rack-view-label { font-weight: 600; margin-right: 8px; align-self: center; }
+@keyframes rack-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .rack-piece { animation: none; } }
+@media (max-width: 400px) { .rack { padding: 8px; } }
+@media (forced-colors: active) {
+  .rack-piece { outline: 2px solid CanvasText; }
+  .rack-piece.is-match { outline: 2px dashed Highlight; }
+  .rack-piece.is-selected { outline: 4px solid Highlight; }
+  .rack-edge-match { stroke: Highlight; stroke-dasharray: 6 3; stroke-width: 3; }
+  .rack-edge { stroke: CanvasText; }
+  .rack-badge, .rack-plate { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 2px solid CanvasText; }
+  .rack-rail { background: CanvasText; forced-color-adjust: none; }
+  .rack-toggle label:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { explainRejection } from '../domain/explain'
+import { canDraw } from '../domain/match'
+import type { MatchResult, PartRequest, Rejection } from '../domain/types'
+import { longestSide } from '../domain/layout'
+import { formatPercent, formatSize } from '../domain/units'
+import { MiniShape } from './MiniShape'
+
+const FIRST = 6
+
+interface Props {
+  result: MatchResult
+  request: PartRequest
+  selectedId?: string
+  onSelect: (stockId: string) => void
+}
+
+export function MatchList({ result, request, selectedId, onSelect }: Props) {
+  const { matches, rejections } = result
+  const open = rejections.filter((r) => r.reason !== 'used')
+  const used = rejections.filter((r) => r.reason === 'used')
+  const spanUm = longestSide([...matches, ...open].map((x) => x.stock).concat())
+
+  return (
+    <div className="lists">
+      {matches.length > 0 && (
+        <fieldset className="panel list-panel">
+          <legend>
+            {matches.length === 1 ? '1 piece fits' : `${matches.length} pieces fit`}
+            {matches.length > 1 && <span className="quiet">, smallest first</span>}
+          </legend>
+          <Limited items={matches} noun="matches">
+            {(match, index) => (
+              <label key={match.stock.id} className="row row-match">
+                <input
+                  type="radio"
+                  name="match"
+                  value={match.stock.id}
+                  checked={match.stock.id === selectedId}
+                  onChange={() => onSelect(match.stock.id)}
+                />
+                <span className="rank">{index + 1}</span>
+                <MiniShape stock={match.stock} placement={match.placement} request={request} spanUm={spanUm} />
+                <span className="row-main">
+                  <span className="row-title">
+                    <span className="mono">{match.stock.displayId}</span> in {match.stock.bin}
+                  </span>
+                  <span className="quiet">
+                    {formatSize(match.stock.widthUm, match.stock.heightUm)} mm,{' '}
+                    {match.orientation === 90 ? 'turned 90°' : 'as entered'}
+                  </span>
+                </span>
+                <span className="row-figure">
+                  {formatPercent(match.utilization)} <span className="quiet">used</span>
+                </span>
+              </label>
+            )}
+          </Limited>
+        </fieldset>
+      )}
+
+      {(open.length > 0 || used.length > 0) && (
+        <section className="panel list-panel" aria-labelledby="rejected-title">
+          <h3 id="rejected-title">Why others didn't fit</h3>
+          <ul>
+            <Limited items={open} noun="pieces">
+              {(rejection) => (
+                <li key={rejection.stock.id} className={`row ${rejection.stock.id === selectedId ? 'is-selected' : ''}`}>
+                  <MiniShape
+                    stock={rejection.stock}
+                    placement={canDraw(rejection) ? rejection.closest : undefined}
+                    request={request}
+                    spanUm={spanUm}
+                  />
+                  <span className="row-main">
+                    <span className="row-title">
+                      <span className="mono">{rejection.stock.displayId}</span> in {rejection.stock.bin}
+                    </span>
+                    <span className="quiet">{explainRejection(rejection, request)}</span>
+                    {canDraw(rejection) && rejection.rotationWouldFit && (
+                      <span className="unlock">{request.quantity > 1 ? 'All would fit if turned 90°.' : 'Would fit if turned 90°.'}</span>
+                    )}
+                  </span>
+                  {canDraw(rejection) && <ShowButton rejection={rejection} onSelect={onSelect} active={rejection.stock.id === selectedId} />}
+                </li>
+              )}
+            </Limited>
+          </ul>
+          {used.length > 0 && (
+            <p className="quiet used-line">
+              Already used: {used.slice(0, 12).map((r) => r.stock.displayId).join(', ')}
+              {used.length > 12 && ` and ${used.length - 12} more`}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+function ShowButton({ rejection, onSelect, active }: { rejection: Rejection; onSelect: (id: string) => void; active: boolean }) {
+  return (
+    <button
+      type="button"
+      className="button small"
+      aria-pressed={active}
+      aria-label={`Show ${rejection.stock.displayId} in the drawing`}
+      onClick={() => onSelect(rejection.stock.id)}
+    >
+      Show
+    </button>
+  )
+}
+
+/** Keeps a long inventory readable: the first few rows, then a button for the rest. */
+function Limited<T>({ items, noun, children }: { items: T[]; noun: string; children: (item: T, index: number) => React.ReactNode }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? items : items.slice(0, FIRST)
+  return (
+    <>
+      {shown.map(children)}
+      {items.length > shown.length && (
+        <button type="button" className="button small more" onClick={() => setAll(true)}>
+          Show all {items.length} {noun}
+        </button>
+      )}
+    </>
+  )
+}

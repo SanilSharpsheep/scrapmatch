@@ -1,0 +1,84 @@
+import { expect, test as base, type Page } from '@playwright/test'
+
+/** Every journey fails if the page logs an error, throws, or calls another site. */
+export const test = base.extend<{ watch: void }>({
+  watch: [
+    async ({ page, baseURL }, use) => {
+      const problems: string[] = []
+      page.on('console', (m) => {
+        if (m.type() === 'error' || m.type() === 'warning') problems.push(`console: ${m.text()}`)
+      })
+      page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
+      page.on('request', (r) => {
+        const url = r.url()
+        if (!url.startsWith(baseURL!) && !/^(blob|data|ws):/.test(url)) problems.push(`outside request: ${url}`)
+      })
+      await use()
+      expect(problems).toEqual([])
+    },
+    { auto: true },
+  ],
+})
+export { expect }
+
+export const heading = (page: Page) => page.locator('#result-title')
+export const rotation = (page: Page) => page.locator('#part-rotation')
+/** The drawing on screen. The hidden print slip has its own copy. */
+export const diagram = (page: Page) => page.locator('.sheet').getByTestId('fit-diagram')
+export const textVersion = (page: Page) => page.getByTestId('diagram-text')
+
+export async function openSample(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Try sample project' }).click()
+  await expect(heading(page)).toHaveText('Check A1 first')
+}
+
+export interface PieceFields {
+  material?: string
+  id?: string
+  thickness?: string
+  width?: string
+  height?: string
+  location?: string
+}
+
+export async function fillPiece(page: Page, f: PieceFields) {
+  const dialog = page.getByRole('dialog')
+  if (f.material) await dialog.getByLabel('Material').selectOption({ label: f.material })
+  if (f.id) await dialog.getByLabel('Piece ID').fill(f.id)
+  if (f.thickness !== undefined) await dialog.getByLabel('Thickness').fill(f.thickness)
+  if (f.width !== undefined) await dialog.getByLabel('Clear width').fill(f.width)
+  if (f.height !== undefined) await dialog.getByLabel('Clear height').fill(f.height)
+  if (f.location !== undefined) await dialog.getByLabel('Location').fill(f.location)
+}
+
+export const PLATE: PieceFields = {
+  material: 'Aluminum 6061-T6',
+  thickness: '3.175',
+  width: '100',
+  height: '200',
+  location: 'Rack B / Bin 2',
+}
+
+export async function addPiece(page: Page, fields: PieceFields = PLATE) {
+  await page.getByRole('button', { name: 'Add piece', exact: true }).click()
+  await fillPiece(page, fields)
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+export async function fillPart(page: Page, f: Partial<Record<'name' | 'material' | 'thickness' | 'width' | 'height' | 'margin' | 'price', string>>) {
+  const form = page.getByRole('form', { name: 'Part to match' })
+  if (f.name !== undefined) await form.getByLabel('Part name').fill(f.name)
+  if (f.material) await form.getByLabel('Material', { exact: true }).selectOption({ label: f.material })
+  if (f.thickness !== undefined) await form.getByLabel('Thickness').fill(f.thickness)
+  if (f.width !== undefined) await form.getByLabel('Width').fill(f.width)
+  if (f.height !== undefined) await form.getByLabel('Height').fill(f.height)
+  if (f.margin !== undefined) await form.getByLabel('Edge margin').fill(f.margin)
+  if (f.price !== undefined) await form.getByLabel(/price/).fill(f.price)
+}
+
+export const PART = { name: 'Sensor plate', material: 'Aluminum 6061-T6', thickness: '3.175', width: '180', height: '80', margin: '5' }
+
+export const pageOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

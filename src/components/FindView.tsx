@@ -1,0 +1,313 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { explainMatch } from '../domain/explain'
+import { areaOf, canDraw, defaultOrientation, findMatches, roomAcrossPieces } from '../domain/match'
+import { validateRequest, type RequestDraft } from '../domain/request'
+import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
+import { formatPercent } from '../domain/units'
+import { prefersReducedMotion } from '../lib/hooks'
+import { SAMPLE_REQUEST, sampleInventory } from '../data/sample'
+import { ExampleFigure } from './ExampleFigure'
+import { Rack } from './Rack'
+import { MatchList } from './MatchList'
+import { PickSlip } from './PickSlip'
+import { RequestForm } from './RequestForm'
+import { ResultPanel, type ViewState } from './ResultPanel'
+
+export interface Finder {
+  draft: RequestDraft
+  /** True after the first valid search. */
+  submitted: boolean
+  /** True after any press of Find matches, which is when errors may show. */
+  attempted: boolean
+  /** What the person picked from the list. null means "show the best". */
+  selectedId: string | null
+}
+
+interface Props {
+  finder: Finder
+  setFinder: (update: (old: Finder) => Finder) => void
+  inventory: Stock[]
+  sample: boolean
+  samplePrice: string
+  onAdd: () => void
+  onSample: () => void
+  onUse: (match: Match, request: PartRequest) => void
+}
+
+/** How long the "doesn't fit" view holds before the part is shown turned. */
+const HOLD_MS = 1500
+const TURN_MS = 1000
+
+export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onUse }: Props) {
+  const { draft, submitted, attempted, selectedId } = finder
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [focusResult, setFocusResult] = useState(sample ? 1 : 0)
+  const [view, setView] = useState<ViewState | null>(null)
+  const timers = useRef<number[]>([])
+
+  // Everything below is worked out fresh from the form and the inventory.
+  // Nothing is remembered, so an old answer can never be left on screen.
+  const checked = useMemo(() => validateRequest(draft), [draft])
+  const request = submitted && checked.ok ? checked.value : undefined
+  const result = useMemo(() => (request ? findMatches(inventory, request) : undefined), [inventory, request])
+
+  const stopPlayback = () => {
+    timers.current.forEach((t) => window.clearTimeout(t))
+    timers.current = []
+    setView(null)
+  }
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+
+  /** Show the other way round first, then the final way. */
+  const playTurn = (final: Orientation) => {
+    stopPlayback()
+    const other: Orientation = final === 90 ? 0 : 90
+    setView({ orientation: other, turning: false, playing: true })
+    timers.current = [
+      window.setTimeout(() => setView({ orientation: final, turning: true, playing: true }), HOLD_MS),
+      window.setTimeout(() => setView(null), HOLD_MS + TURN_MS),
+    ]
+  }
+
+  useEffect(() => {
+    if (focusResult > 0) heading.current?.focus()
+  }, [focusResult])
+
+  const change = (update: Partial<RequestDraft>) => {
+    stopPlayback()
+    const next = { ...draft, ...update }
+    // Names and prices cannot change a fit, so they keep the current selection.
+    const affectsFit = Object.keys(update).some((key) => key !== 'partName' && key !== 'price')
+    setFinder((old) => ({ ...old, draft: next, selectedId: affectsFit ? null : old.selectedId }))
+    if (update.allowRotation && submitted && !prefersReducedMotion()) {
+      const parsed = validateRequest(next)
+      if (parsed.ok && findMatches(inventory, parsed.value).matches[0]?.orientation === 90) playTurn(90)
+    }
+  }
+  const submit = (): boolean => {
+    stopPlayback()
+    setFinder((old) => ({ ...old, attempted: true, submitted: old.submitted || checked.ok }))
+    if (checked.ok) setFocusResult((n) => n + 1)
+    return checked.ok
+  }
+  const select = (stockId: string) => {
+    stopPlayback()
+    setFinder((old) => ({ ...old, selectedId: stockId }))
+  }
+  const showFromList = (stockId: string) => {
+    select(stockId)
+    const isMiss = result?.rejections.some((r) => r.stock.id === stockId)
+    if (isMiss) setFocusResult((n) => n + 1)
+  }
+
+  const form = (heading: React.ReactNode) => (
+    <RequestForm
+      heading={heading}
+      draft={draft}
+      errors={attempted && !checked.ok ? checked.errors : {}}
+      priceLabel={sample && draft.price === samplePrice ? 'Sample price (optional)' : 'Material price (optional)'}
+      onChange={change}
+      onSubmit={submit}
+    />
+  )
+
+  if (!submitted) {
+    const available = inventory.filter((s) => s.status === 'available').length
+    return (
+      <div className="finder finder-start">
+        <section className="intro">
+          <h1 id="view-title" tabIndex={-1}>
+            Which offcut <em>fits?</em>
+          </h1>
+          <p>
+            Enter the rectangle you need. ScrapMatch checks every offcut you have measured, tries the part turned 90° if
+            you allow it, and tells you which bin to check first.
+          </p>
+          <div className="button-row">
+            <button type="button" className="button primary large" onClick={onSample}>
+              Try sample project
+            </button>
+            <button type="button" className="button large" onClick={onAdd}>
+              {inventory.length === 0 ? 'Add my first piece' : 'Add a piece'}
+            </button>
+          </div>
+          <IntroRack />
+          {inventory.length > 0 && (
+            <p className="quiet">
+              {available === 1 ? '1 piece is' : `${available} pieces are`} available in your inventory.
+            </p>
+          )}
+        </section>
+        {form(<h2 className="form-title">Part you need</h2>)}
+        <ExampleFigure />
+      </div>
+    )
+  }
+
+  const subject = result && pickSubject(result, selectedId)
+  const rank = result && subject?.kind === 'match' ? result.matches.indexOf(subject) : 0
+  const keeps =
+    result && subject?.kind === 'match'
+      ? result.matches.slice(rank + 1).find((m) => areaOf(m.stock) > areaOf(subject.stock))
+      : undefined
+
+  return (
+    <div className="finder">
+      <div className="finder-form">
+        {form(
+          <h1 id="view-title" className="form-title" tabIndex={-1}>
+            Which offcut fits?
+          </h1>,
+        )}
+      </div>
+      <div className="finder-result">
+        <p className="visually-hidden" role="status">
+          {announce(result, request)}
+        </p>
+        {!request || !result ? (
+          <section className="panel empty">
+            <h2 ref={heading} tabIndex={-1}>
+              Finish the form to see matches
+            </h2>
+            <p>One or more fields need fixing. Results come back as soon as every field is valid.</p>
+          </section>
+        ) : subject ? (
+          <>
+            <ResultPanel
+              headingRef={heading}
+              request={request}
+              subject={subject}
+              rank={rank}
+              total={result.matches.length}
+              keeps={keeps}
+              priceSource={sample && draft.price === samplePrice ? 'sample price' : 'your price'}
+              view={view}
+              onView={(orientation) => {
+                stopPlayback()
+                if (orientation !== defaultOrientation(subject)) setView({ orientation, turning: false, playing: false })
+              }}
+              onReplay={() => playTurn(defaultOrientation(subject))}
+              onRotation={(allowRotation) => change({ allowRotation })}
+              onQuantity={(quantity) => change({ quantity: String(quantity) })}
+              onUse={() => subject.kind === 'match' && onUse(subject, request)}
+            />
+            {subject.kind === 'match' && <PickSlip match={subject} request={request} sample={sample} />}
+          </>
+        ) : (
+          <NoMatch
+            headingRef={heading}
+            result={result}
+            quantity={request.quantity}
+            inventory={inventory}
+            onAllowRotation={() => change({ allowRotation: true })}
+            onAdd={onAdd}
+            onSample={sample ? undefined : onSample}
+          />
+        )}
+        {request && result && result.matches.length > 0 && result.unlockedByRotation > 0 && (
+          <p className="notice notice-hint">
+            <span>{plural(result.unlockedByRotation, 'more piece fits', 'more pieces fit')} if the part can be turned.</span>
+            <button type="button" className="button small" onClick={() => change({ allowRotation: true })}>
+              Allow rotation
+            </button>
+          </p>
+        )}
+        {request && result && inventory.some((s) => s.status === 'available') && (
+          <section className="panel rack-panel" aria-label="Your rack">
+            <h3>The rack, to scale</h3>
+            <Rack
+              stock={inventory}
+              result={result}
+              selectedId={subject?.stock.id}
+              canSelect={(id) => result.matches.some((m) => m.stock.id === id) || result.rejections.some((r) => r.stock.id === id && canDraw(r))}
+              onSelect={showFromList}
+              label="Your rack with the pieces that fit lit up"
+            />
+          </section>
+        )}
+        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} />}
+      </div>
+    </div>
+  )
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+function pickSubject(result: MatchResult, selectedId: string | null): Match | SizeRejection | undefined {
+  const match = result.matches.find((m) => m.stock.id === selectedId)
+  if (match) return match
+  const miss = result.rejections.find((r): r is SizeRejection => r.stock.id === selectedId && canDraw(r))
+  return miss ?? result.matches[0]
+}
+
+function announce(result: MatchResult | undefined, request: PartRequest | undefined): string {
+  if (!result || !request) return 'The form needs fixing before matches can be shown.'
+  const [best] = result.matches
+  if (!best) return 'No piece fits this part.'
+  return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request)} It uses ${formatPercent(best.utilization)} of the piece.`
+}
+
+function NoMatch({ headingRef, result, quantity, inventory, onAllowRotation, onAdd, onSample }: {
+  headingRef: React.Ref<HTMLHeadingElement>
+  result: MatchResult
+  quantity: number
+  inventory: Stock[]
+  onAllowRotation: () => void
+  onAdd: () => void
+  onSample?: () => void
+}) {
+  const n = result.unlockedByRotation
+  const room = roomAcrossPieces(result)
+  const nothingLeft = inventory.length > 0 && inventory.every((s) => s.status === 'used')
+  return (
+    <section className="panel empty">
+      <h2 ref={headingRef} tabIndex={-1}>
+        {inventory.length === 0 ? 'Your inventory is empty' : room > 0 ? `No single piece holds all ${quantity}` : 'No piece fits this part'}
+      </h2>
+      <p>
+        {inventory.length === 0
+          ? 'Add an offcut to check it against this part, or see how matching works with sample data.'
+          : nothingLeft
+            ? 'Every piece in this inventory is already marked as used.'
+            : n > 0
+              ? 'Nothing fits the way the part was entered, but turning it would help.'
+              : room >= quantity
+                ? `Used together, the pieces below have room for ${room}. Choose Show on one to plan part of the job from it.`
+                : room > 0
+                  ? `Used together, the pieces below have room for ${room}. You would need new stock for ${quantity - room} more.`
+              : 'The reasons are listed below. Check the closest ones by hand, or add another piece.'}
+      </p>
+      <div className="button-row">
+        {n > 0 && (
+          <button type="button" className="button primary" onClick={onAllowRotation}>
+            Allow rotation to unlock {plural(n, 'more piece', 'more pieces')}
+          </button>
+        )}
+        <button type="button" className={`button ${n > 0 ? '' : 'primary'}`} onClick={onAdd}>
+          Add a piece
+        </button>
+        {inventory.length === 0 && onSample && (
+          <button type="button" className="button" onClick={onSample}>
+            Try sample project
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** A first look at the idea: the sample rack with the offcut that fits the sample part lit up. */
+function IntroRack() {
+  const { stock, result } = useMemo(() => {
+    const stock = sampleInventory()
+    const parsed = validateRequest({ ...SAMPLE_REQUEST, allowRotation: true })
+    return { stock, result: parsed.ok ? findMatches(stock, parsed.value) : undefined }
+  }, [])
+  if (!result) return null
+  return (
+    <figure className="intro-rack">
+      <p>Sample rack: the lit pieces fit the sample plate</p>
+      <Rack stock={stock} result={result} label="Sample rack, drawn to scale. Fictional pieces." />
+    </figure>
+  )
+}

@@ -1,0 +1,267 @@
+import { Check, Printer, RotateCw, X } from 'lucide-react'
+import type { Ref } from 'react'
+import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
+import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
+import { materialLabel } from '../domain/materials'
+import type { Match, Orientation, PartRequest, Placement, SizeRejection } from '../domain/types'
+import { formatMm, formatPercent, formatSize, formatUsd } from '../domain/units'
+import { estimateValueCents } from '../domain/value'
+import { RotationSwitch } from './Field'
+import { FitDiagram } from './FitDiagram'
+
+export interface ViewState {
+  orientation: Orientation
+  turning: boolean
+  /** True while the staged before-and-after is playing. */
+  playing: boolean
+}
+
+interface Props {
+  headingRef: Ref<HTMLHeadingElement>
+  request: PartRequest
+  /** Either a piece that fits, or a near miss being looked at. */
+  subject: Match | SizeRejection
+  /** 0 for the best match. */
+  rank: number
+  /** How many pieces fit in all. */
+  total: number
+  /** The next bigger piece that also fits, if there is one. */
+  keeps?: Match
+  priceSource: string
+  view: ViewState | null
+  onView: (orientation: Orientation) => void
+  onReplay: () => void
+  onRotation: (on: boolean) => void
+  /** Ask for fewer parts, so this piece can hold them all. */
+  onQuantity: (quantity: number) => void
+  onUse: () => void
+}
+
+export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+  const { stock } = subject
+  const match = subject.kind === 'match' ? subject : undefined
+  const shown = view?.orientation ?? defaultOrientation(subject)
+  const placement = place(stock, request, shown)
+  const canTurn = !isSquare(request)
+  const previewing = match !== undefined && shown !== match.orientation
+  const valueCents = estimateValueCents(request)
+
+  return (
+    <section className="result" aria-labelledby="result-title">
+      <header className={`result-head${match ? ' names-bin' : ''}`}>
+        <h2 id="result-title" ref={headingRef} tabIndex={-1}>
+          {titleFor(subject, rank, request)}
+        </h2>
+        {match && (
+          <div className="result-actions">
+            <button type="button" className="button primary" disabled={previewing} onClick={onUse}>
+              <Check size={18} aria-hidden="true" /> Mark as used
+            </button>
+            <button type="button" className="button" disabled={previewing} onClick={() => window.print()}>
+              <Printer size={18} aria-hidden="true" /> Print pick slip
+            </button>
+          </div>
+        )}
+        <p className="why">
+          {subject.kind === 'match' ? explainMatch(subject, request) : explainRejection(subject, request)}
+        </p>
+        {match && (
+          <p className="quiet">
+            {total === 1 ? 'The only piece that fits.' : rank === 0 ? 'Smallest piece that fits.' : 'A smaller piece also fits.'}
+            {keeps &&
+              ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
+          </p>
+        )}
+        {stock.sizeFrom && (
+          <p className="notice notice-warning result-note" data-testid="estimated">
+            The size of {stock.displayId} was estimated from a photo. Measure it with a ruler before you cut.
+          </p>
+        )}
+        {match && isTight(match) && (
+          <p className="notice notice-warning result-note" data-testid="tight">
+            {explainTight(match)}
+          </p>
+        )}
+        {subject.kind === 'rejection' && isNearMiss(subject) && (
+          <p className="notice notice-warning result-note" data-testid="near-miss">
+            That is close. Measure the piece again, because a small measuring error could change this answer.
+          </p>
+        )}
+        {subject.kind === 'rejection' && subject.reason === 'quantity' && (
+          <p className="result-note">
+            <button type="button" className="button small" onClick={() => onQuantity(subject.closest.capacity)}>
+              Look for {subject.closest.capacity} instead of {request.quantity}
+            </button>
+          </p>
+        )}
+      </header>
+
+      <div className="sheet">
+        <div className="sheet-drawing">
+          <div className="sheet-tools">
+            <StatusChip placement={placement} quantity={request.quantity} margin={request.marginUm > 0} allowed={shown === 0 || request.allowRotation} />
+            <div className="mobile-switch">
+              <RotationSwitch id="part-rotation-near-drawing" checked={request.allowRotation} onChange={onRotation} />
+            </div>
+          </div>
+          <FitDiagram
+            stock={stock}
+            request={request}
+            shown={shown}
+            comparing={view !== null}
+            turning={view?.turning ?? false}
+          />
+          {canTurn && (
+            <div className="compare">
+              <fieldset>
+                <legend>Compare orientations</legend>
+                {([0, 90] as const).map((orientation) => {
+                  const p = place(stock, request, orientation)
+                  return (
+                    <label key={orientation} className="segment">
+                      <input
+                        type="radio"
+                        name="orientation"
+                        checked={shown === orientation}
+                        onChange={() => onView(orientation)}
+                      />
+                      <span className="segment-body">
+                        <span>{orientation === 0 ? 'As entered' : 'Turned 90°'}</span>
+                        <span className={p.holdsAll ? 'ok' : 'no'}>
+                          {orientationNote(p, request)}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </fieldset>
+              <button type="button" className="button small" onClick={onReplay} disabled={view?.playing}>
+                <RotateCw size={16} aria-hidden="true" /> Play comparison
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="title-block">
+          {/* The written version of the drawing, for screen readers and for anyone who prefers text. */}
+          <p className="visually-hidden" data-testid="diagram-text">
+            {`${stock.displayId} in ${stock.bin}. ${describePlacement(placement, request)}`}
+          </p>
+          <dl>
+            <Cell label="Piece" wide={false}>
+              <span className="mono big">{stock.displayId}</span>
+            </Cell>
+            <Cell label="Location" wide={false}>
+              <span className="big">{stock.bin}</span>
+            </Cell>
+            {match && (
+              <Cell label="Piece area used">
+                <span className="big figure" data-testid="utilization">
+                  {formatPercent(match.utilization)}
+                </span>
+                <span className="meter" aria-hidden="true">
+                  <span style={{ width: `${match.utilization * 100}%` }} />
+                </span>
+              </Cell>
+            )}
+            <Cell label="Material">
+              {materialLabel(stock.materialKey)}, <span className="mono">{formatMm(stock.thicknessUm)}</span> mm
+            </Cell>
+            <Cell label="Clear area" half="first">
+              <span className="mono">{formatSize(stock.widthUm, stock.heightUm)}</span> mm
+            </Cell>
+            <Cell label="Inside margin" half="second">
+              <span className="mono">{formatSize(placement.usableWidthUm, placement.usableHeightUm)}</span> mm
+            </Cell>
+            <Cell label={`${request.quantity > 1 ? 'Each part' : 'Part'}, ${shown === 90 ? 'turned 90°' : 'as entered'}`} half={match && !previewing ? 'first' : undefined}>
+              <span className="mono">{formatSize(placement.partWidthUm, placement.partHeightUm)}</span> mm
+            </Cell>
+            {match && !previewing ? (
+              <>
+                <Cell label="Space left inside" half="second">
+                  <span className="mono" data-testid="residual">
+                    {formatSize(match.residualXUm, match.residualYUm)}
+                  </span>{' '}
+                  mm, so <span className="mono">{formatSize(match.residualXUm / 2, match.residualYUm / 2)}</span> each side
+                </Cell>
+                <Cell label="Estimated material value">
+                  {valueCents === undefined ? (
+                    'Add a price to estimate value'
+                  ) : (
+                    <>
+                      <span className="mono" data-testid="value">
+                        {formatUsd(valueCents)}
+                      </span>{' '}
+                      <span className="quiet">
+                        at {priceSource}
+                      </span>
+                    </>
+                  )}
+                </Cell>
+              </>
+            ) : (
+              <Cell label="Result">
+                {placement.holdsAll ? 'Fits this way round' : placement.fits ? `Room for ${placement.capacity} of ${request.quantity}` : `Doesn't fit. Piece is ${describeShortfall(placement)}`}
+              </Cell>
+            )}
+          </dl>
+          <p className="size-note">
+            Size check only. Verify the actual piece, material and usable area before fabrication.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** `half` pairs two cells side by side on phones. */
+function Cell({ label, children, wide = true, half }: {
+  label: string
+  children: React.ReactNode
+  wide?: boolean
+  half?: 'first' | 'second'
+}) {
+  return (
+    <div className={`cell ${wide ? 'wide' : ''} ${half ? `half ${half}` : ''}`}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+function titleFor(subject: Match | SizeRejection, rank: number, request: PartRequest): string {
+  const { displayId, bin } = subject.stock
+  if (subject.kind === 'match') return rank === 0 ? `Check ${bin} first` : `Option ${rank + 1}: check ${bin}`
+  return subject.reason === 'quantity' ? `${displayId} can't hold all ${request.quantity}` : `${displayId} doesn't fit`
+}
+
+function orientationNote(p: Placement, request: PartRequest): string {
+  if (!p.fits) return "Doesn't fit"
+  if (!p.holdsAll) return `${p.capacity} of ${request.quantity} fit`
+  return p.orientation === 90 && !request.allowRotation ? 'Would fit, rotation is off' : 'Fits'
+}
+
+function StatusChip({ placement: p, quantity, margin, allowed }: {
+  placement: Placement
+  quantity: number
+  margin: boolean
+  allowed: boolean
+}) {
+  const way = p.orientation === 90 ? 'turned 90°' : 'as entered'
+  const good = p.holdsAll && allowed
+  const text = !p.fits
+    ? `Doesn't fit ${way}: ${describeShortfall(p)}${margin ? ' after margin' : ''}`
+    : !p.holdsAll
+      ? `Only ${p.capacity} of ${quantity} fit ${way}`
+      : !allowed
+        ? `Would fit ${way}, but rotation is off`
+        : quantity > 1
+          ? `All ${quantity} fit ${way}`
+          : `Fits ${way}`
+  return (
+    <p className={`chip ${good ? 'chip-ok' : 'chip-no'}`} data-testid="fit-status">
+      {good ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
+      {text}
+    </p>
+  )
+}

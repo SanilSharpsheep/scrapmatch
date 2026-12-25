@@ -1,0 +1,33 @@
+/* Design tokens: the shop rack.
+   Warm shop paper, graphite ink, brushed steel, and one safety-orange scribe line. */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+:root {
+  --canvas: #efece4;
+  --surface: #fbfaf6;
+  --ink: #15181b;
+  --ink-soft: #4b5258;
+  --line: #d6d1c4;
+  --line-strong: #7b756a;
+  --steel: #2a3036;
+  --steel-2: #3b434a;
+  --teal: #a8390a; /* kept name: the "part" color. Scribe orange, text-safe on paper */
+  --teal-dark: #7d2705;
+  --teal-wash: #fde9dc;
+  --scribe: #ff6a2b;
+  --amber: #7a4a00;
+  --amber-wash: #f8ecd0;
+  --amber-line: #c99a3f;
+  --ok: #16684a;
+  --ok-wash: #dcefe5;
+  --stock-fill: #d3d6d8;
+  --stock-hatch: #b6bcc0;
+  --grid: #e2ddd0;
+  --sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --display: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --radius: 4px;
+  --shadow: 0 1px 0 rgb(21 24 27 / 0.06), 0 8px 24px -12px rgb(21 24 27 / 0.25);
+  color-scheme: light;
+}

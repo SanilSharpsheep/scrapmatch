@@ -1,0 +1,229 @@
+# ScrapMatch
+
+Which piece of scrap should I check first, and why?
+
+You type in a rectangular part. ScrapMatch checks every offcut you have measured, tries the part turned 90° if you allow it, and tells you which bin to look in. A to-scale drawing shows how it fits.
+
+**The problem.** A student may ask for new stock while a usable offcut sits on the rack, because its size and location are hard to check. This is an idea to test with a real team, not a proven finding.
+
+**Who it is for.** A student at a computer who needs a part, and a teammate at the scrap rack who measures pieces on a phone.
+
+## Try it in 30 seconds
+
+1. Press **Try sample project**. The answer is "Check A1 first", using 38.4% of that piece.
+2. Switch on **Allow 90° rotation**. A 180 mm wide plate does not fit in the 90 mm left inside the margin of a 100 mm wide offcut. Turned, it fits.
+3. The answer is now "Check B2 first", using 72% of a smaller piece. The bigger one stays available.
+4. Press **Show** next to AL-033 to see a piece that misses by 1 mm.
+5. Change the height from 80 to 79. That 1 mm makes AL-033 fit, so the answer moves to C4, with a tight-fit warning.
+
+A link that ends in `#sample` opens the sample directly.
+
+## What changed in 1.1
+
+Version 1.2.1 fixes problems found in a review of 1.2.0: the bundled fonts now load when the app is opened with the Start file, long bin names and IDs stay readable on the rack, and pieces stand on their shelf. Version 1.2.0 is a visual redesign (the shop-rack look, materials drawn as they look in real life, and a Rack view of every piece to one scale). The matching rules did not change. Version 1.1.1 had two fixes from a review of 1.1, described at the end of this list.
+
+
+- If an incoming list would change existing pieces, check the affected IDs in **Review team changes**. Cancel to leave the list alone. New pieces without conflicts still import directly.
+- A teammate can export the deletion of the final piece. A conflicting edit during review stops the import and prompts a fresh review. If two teammates saved too much leftover material, check the physical rack and correct the duplicate before combining again.
+- Drag a photo handle, tap it then tap the photo, or use arrow keys (Shift moves ten pixels). A short line connects a displaced handle to the measured point. A new photo starts at zero corners. **I checked it with a ruler** clears the estimate after you check both dimensions.
+- See [the field test](docs/Field-test.md) for a short, repeatable trial with a teammate.
+- 1.1.1: dragging a handle that had been moved aside used to put its corner off by the same distance, up to about 20 mm on a phone. Now a corner always lands where you drop the centre of its handle, and a browser test checks every corner after a drag.
+- 1.1.1: the Start file no longer serves an out-of-date ready-made copy. Each build records a fingerprint of the code it came from. If the code has changed since, the Start file starts the normal way instead.
+
+## Run it on your computer
+
+**Quickest way (any computer with Node.js 22.12+ or 24+):** unzip the project, open a terminal in the folder, and run one file. It checks your Node version, installs everything, builds the app and opens it in your browser.
+
+- Windows: double-click **Setup ScrapMatch.bat**
+- macOS or Linux: run `bash setup.sh`
+
+After that, **Start ScrapMatch.bat** (Windows) or `bash setup.sh` again starts it any time.
+
+**Windows release ZIP**  Extract everything into a new folder. With Node installed, double-click **Start ScrapMatch.bat**. Open http://localhost:5173/#sample for the demo. Use the same browser and address as before to access existing personal records. Save a copy of your list before trying a team import.
+
+**Source development**
+
+You need [Node.js](https://nodejs.org) 22.12 or newer (22 LTS or 24 LTS). These commands work in Windows PowerShell, Command Prompt, macOS and Linux.
+
+```
+cd scrapmatch
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Press Ctrl+C in the terminal to stop.
+
+On Windows, extract the complete release ZIP and double-click **Start ScrapMatch.bat**. If the bundled `dist` folder is present and was built from the code in the folder, the launcher serves it on localhost using Node alone, with no npm or internet access. If the code has changed since that build, it says so and starts the normal way (`npm install` if needed, then `npm run dev`). **Start for phone.bat** also lets a phone on the same Wi-Fi open the app.
+
+If PowerShell says running scripts is disabled, use Command Prompt, or type `npm.cmd` in place of `npm`.
+
+No account, API key, environment variable or internet connection is needed once it is installed.
+
+## How matching works, in five sentences
+
+1. A piece must be the same material and exactly the same thickness as the part.
+2. The edge margin is taken off all four sides, which leaves the usable area.
+3. The part is tried as entered, and also turned 90° if you allow it.
+4. It fits when both its width and its height are no bigger than the usable area.
+5. Among the pieces that fit, the smallest one comes first, so bigger pieces stay free for bigger parts.
+
+Ties go to the piece that needs no turning, then to ID order. This is a simple rule that anyone can check. It does not plan ahead. Cutting a small part from a long, narrow piece could use up the only piece long enough for tomorrow's part, so the app lists every piece that fits and you can choose another one.
+
+### Several parts at once
+
+Ask for 2 to 200 identical parts and set the gap between them. ScrapMatch lays them out in one simple grid: parts across × parts down, all facing the same way.
+
+- Parts across = (usable width + gap) ÷ (part width + gap), rounded down. Parts down works the same way.
+- If no single piece holds them all, it says how many the pieces hold together and how many need new stock.
+
+A cleverer layout, such as mixing turned and unturned parts, can sometimes fit more. ScrapMatch does not look for one.
+
+### Why turning helps, and why area is not enough
+
+A rectangle has to fit in two directions at once. A 180 × 80 mm plate cannot go across a 90 mm wide space, but turned it only needs 80 mm across and 180 mm down.
+
+Area alone gives wrong answers. AL-033 has 89 × 210 = 18,690 mm² and the part needs only 14,400 mm², so there is plenty of area. After the margin it is still 79 mm wide, and the part needs 80.
+
+### Worked sample
+
+Part: 180 × 80 mm, 3.175 mm Aluminum 6061-T6, 5 mm margin.
+
+| Piece | Bin | Clear area | Usable area | Result |
+| --- | --- | --- | --- | --- |
+| AL-014 | B2 | 100 × 200 | 90 × 190 | Fits turned. 14,400 ÷ 20,000 = 72% |
+| AL-021 | A1 | 250 × 150 | 240 × 140 | Fits as entered. 14,400 ÷ 37,500 = 38.4% |
+| AL-033 | C4 | 89 × 210 | 79 × 200 | 1 mm too narrow, even turned |
+| AL-042 | D3 | 200 × 100 | | Wrong thickness, 3.2 mm |
+| AC-005 | E1 | 200 × 100 | | Wrong material |
+
+The sample stock is fictional. Only the sizes are stored. Every result is calculated when you open it.
+
+### Formulas
+
+- Usable width = piece width − 2 × margin. Height works the same way.
+- Piece area used = area of all the parts ÷ whole clear area of the piece. The margin counts as part of the piece.
+- Estimated value = area of all the parts in m² × price per m². Sample: 0.0144 m² × $300 = $4.32.
+
+Estimated value is roughly what that much material costs to replace. It does not prove money was saved. The jump from 38.4% to 72% is not a 33.6% saving either: the part is the same size both times.
+
+### Estimating a size from a photo
+
+Put a sheet of paper flat beside the piece and take the photo from above. You mark the four corners of the paper and the four corners of the clear rectangle. Nothing is recognized by AI.
+
+The paper's real size is known, so the app can work out exactly how the camera stretched the flat surface and undo it. The method is called a homography. Then it moves every corner slightly to see how much the answer changes, which gives the margin of error, and fills in the size rounded down past that margin.
+
+It assumes the paper and the piece lie in the same flat plane. In a test with a simulated camera, 2 pixels of shake and 3,000 random views, the margin covered the true size more than 95% of the time. Real photos still need checking.
+
+### Why lengths are stored as whole numbers
+
+Computers store most decimals approximately, so `0.1 + 0.2` is not exactly `0.3`. ScrapMatch stores micrometers: 3.175 mm becomes 3175. Whole numbers compare exactly, so a 189.999 mm piece is correctly refused when 190 mm is needed.
+
+## Where your data lives
+
+- Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
+- There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
+- When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use is kept and the app says so. Two different pieces with the same ID are never merged. One has to be renamed.
+- "Newest" depends on each device's clock being right.
+- Printed QR labels hold the piece's ID, size, material and location in the code itself. Anyone who scans one can read those details, so don't put private information in a location name. The details stay in the phone's browser and are not sent to a server. A printed label can't update, so print a new one if the piece changes.
+- Clearing site data can remove your inventory. A saved list also works as a backup.
+- Photos are shrunk to 1200 pixels and redrawn, which drops the original file and its location data.
+- The sample lives in memory only. It has no connection to the database, so **Reset sample** cannot touch your records. Refreshing leaves the sample.
+
+## What it does not do
+
+- One part size at a time and one rectangular clear area per piece. No odd shapes, and no mixing different parts on one sheet.
+- Parts sit square to the edges. No 45° placement.
+- Millimeters only. ⅛ inch is 3.175 mm.
+- A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
+- The margin is only empty space. It does not know about your cutter, clamps or tabs.
+- After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
+- Measurements can be wrong. The app warns when a fit or a miss is within 2 mm, so you know to measure again.
+
+**Size check only. Verify the actual piece, material and usable area before fabrication.**
+
+## How the code is organized
+
+| Place | Job |
+| --- | --- |
+| `src/domain/` | The rules: units, matching, ranking, values, drawing geometry. No screen code, so it can be tested alone. |
+| `src/data/` | Sample data, the two stores (memory and IndexedDB), the rules they share, photo shrinking, reading and writing shared lists. |
+| `src/components/` | The parts of the screen. |
+| `src/App.tsx` | Page switching, sample or personal mode, dialogs. |
+| `tests/` | Checks on the rules. |
+| `e2e/` | A real browser clicking through the app. |
+| `docs/` | A real-size paper kit for testing the app with a teammate. `tools/make-test-kit.ts` makes it. |
+
+Built with React, TypeScript, Vite, plain CSS and hand-written SVG. The same matching code runs for the sample and for real inventory.
+
+## Tests
+
+```
+npm run lint
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run test:e2e:preview
+```
+
+`test:e2e` uses the development version and `test:e2e:preview` builds and tests the finished version. `npm run check` runs everything except the install and the development browser tests.
+
+If the browser download is blocked, point the tests at your own Chrome. In PowerShell:
+
+```
+$env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+npm run test:e2e
+```
+
+### Windows results for 1.2.1
+
+December 25, 2026. Windows 11, Node 26.13.0 and Google Chrome 159. A clean `npm install` worked. Lint and TypeScript passed. All 161 unit tests passed. All 33 browser journeys passed in development and again against the built app. **Setup ScrapMatch.bat** and **Start ScrapMatch.bat** were each run on a copy with nothing installed, and both installed, started and served the app. With the ready-made build, every font file was served, and the two the sample page uses loaded with no errors. The axe-core scans were not repeated on Windows, and **Start for phone.bat** was not tried. Not tested: real phones, Safari, Firefox, screen readers, printers.
+
+### Linux results for 1.2.1
+
+December 24, 2026. Linux, Node 22.23.5 and Google Chrome. Lint and TypeScript passed. All 161 unit tests passed. All 33 browser journeys passed in development and again against the built app. axe-core was run on 79 screens from 320 to 1440 px wide, plus the photo tool, with the app served by the same server the Start file uses. It found no violations. That is an automated scan and does not prove WCAG compliance. Not tested in this run: Windows (see above), real phones, Safari, Firefox, screen readers, printers.
+
+### Linux results for 1.2.0
+
+December 19, 2026. Linux, Node 22.23.5 and Google Chrome. Lint and TypeScript passed with no warnings. All 160 unit tests passed. All 29 browser journeys passed against the built app (`npm run check`). axe-core (WCAG 2.0/2.1 A and AA plus best-practice rules) was run on 32 screens at 1440, 768, 390 and 320 px wide (first visit, result, turned fit, near miss, add dialog, inventory list, inventory rack, history) and found no violations. That is an automated scan and does not prove WCAG compliance. Not tested: real phones, Safari, Firefox, screen readers, printers.
+
+### Linux results for 1.1.1
+
+December 18, 2026. Linux, Node 22.23.5 and Chrome for Testing 158. Lint and TypeScript passed. All 154 unit tests passed. All 27 browser journeys passed in development and again against the built app. The axe-core scans were run again on all 67 screens and found no violations, including the photo tool on a phone at Fit zoom. In a simulated phone photo, a 105 × 205 mm piece read as 105 × 205 mm. In 1.1 before the fix it read 86 × 205 mm.
+
+These checks have not been run on Windows for 1.1.1.
+
+### Windows results for 1.1
+
+December 18, 2026. Windows, Node 26.13.0 and installed Google Chrome. Lint, TypeScript and production build passed. All 154 unit tests passed. All 27 browser journeys passed in development and again against the built app. The offline server also opened the sample in Chrome, switched from A1 to B2 when rotation was enabled and refused a request for the source package manifest.
+
+The Windows run reused existing dependencies plus the upstream qrcode-generator 2.0.4 files. A clean npm install was unavailable in this environment. The phone-size browser test now checks all eight hit areas for overlap, and the replacement-photo test checks error recovery and tap placement. The 67 axe scans were not repeated on Windows. Physical phone, printer, screen reader, Firefox, Safari and real-shop testing remain open.
+
+### Previous results
+
+Run on December 17, 2026 on Linux with Node 22.23.5 and Chrome for Testing 158.
+
+| Check | Result |
+| --- | --- |
+| Lint and type check | No errors or warnings |
+| Unit tests | 140 passed |
+| Browser journeys, development version | 25 passed |
+| Browser journeys, production build | 25 passed |
+| QR labels printed to PDF and read back with OpenCV | 14 of 14 read |
+| Accessibility scans with axe-core, 67 runs across desktop, phone and small-window sizes | One problem found: in the photo tool on a phone, two corner handles can overlap until you zoom in to 2× |
+
+The original Windows installation from December 16 remains separate from the 1.1 release.
+
+Still to check by hand: a real phone and its camera, scanning a paper label, Safari and Firefox, a screen reader, and paper from a real printer. An automated scan finds only some accessibility problems, so it does not prove the app meets WCAG.
+
+## Publishing (not done yet)
+
+Nothing has been published. When you decide to:
+
+1. Look for anything private first: photos, names, `.env` files, exported data. Run `git status` and read the list before the first commit.
+2. Create a public GitHub repository. The contest requires a public code link. In its settings, open **Pages** and choose **GitHub Actions** as the source.
+3. Push the code to the `main` branch. `.github/workflows/pages.yml` then runs lint and the unit tests, builds the app and puts it online with GitHub Pages.
+4. Open the live link signed out and in a private window. Run the 30-second path there and on a phone.
+5. Check that this README shows on the repository page.
+
+See [CREDITS.md](CREDITS.md) and [DEMO.md](DEMO.md).

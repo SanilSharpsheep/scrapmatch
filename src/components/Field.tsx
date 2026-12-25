@@ -1,0 +1,106 @@
+import type { ReactNode } from 'react'
+import { MATERIALS } from '../domain/materials'
+
+interface Shared {
+  id: string
+  label: string
+  error?: string
+  hint?: ReactNode
+  className?: string
+}
+
+const describedBy = (id: string, error?: string, hint?: ReactNode) =>
+  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
+
+function Wrapper({ id, label, error, hint, className = '', children }: Shared & { children: ReactNode }) {
+  return (
+    <div className={`field ${className} ${error ? 'has-error' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
+      {hint && (
+        <p className="field-hint" id={`${id}-hint`}>
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function TextField({
+  value,
+  onChange,
+  unit,
+  numeric,
+  required = true,
+  maxLength,
+  ...shared
+}: Shared & {
+  value: string
+  onChange: (value: string) => void
+  unit?: string
+  numeric?: boolean
+  required?: boolean
+  maxLength?: number
+}) {
+  const { id, error, hint } = shared
+  return (
+    <Wrapper {...shared}>
+      <div className={`control ${unit ? 'has-unit' : ''}`}>
+        <input
+          id={id}
+          type="text"
+          inputMode={numeric ? 'decimal' : undefined}
+          className={numeric ? 'numeric' : undefined}
+          value={value}
+          maxLength={maxLength}
+          autoComplete="off"
+          aria-required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {unit && <span className="unit">{unit}</span>}
+      </div>
+    </Wrapper>
+  )
+}
+
+export function MaterialField({ value, onChange, ...shared }: Shared & { value: string; onChange: (value: string) => void }) {
+  const { id, error, hint } = shared
+  return (
+    <Wrapper {...shared}>
+      <div className="control">
+        <select
+          id={id}
+          value={value}
+          aria-required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">Choose a material</option>
+          {MATERIALS.map((m) => (
+            <option key={m.key} value={m.key}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Wrapper>
+  )
+}
+
+export function RotationSwitch({ id, checked, onChange }: { id: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="switch" htmlFor={id}>
+      <input id={id} type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="switch-track" aria-hidden="true" />
+      <span>Allow 90° rotation</span>
+    </label>
+  )
+}

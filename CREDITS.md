@@ -1,0 +1,47 @@
+# Credits
+
+## Packages
+
+Used by the running app:
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| react, react-dom | 19.3.1 | MIT | Building the screen |
+| dexie | 4.4.7 | Apache-2.0 | Saving records in the browser |
+| lucide-react | 1.93.0 | ISC | Button icons |
+| qrcode-generator | 2.0.4 | MIT | Turning a label's web address into a QR pattern |
+| @fontsource-variable/archivo, @fontsource-variable/jetbrains-mono | 5.3.1, 5.3.1 | OFL-1.1 | Bundled fonts |
+
+Used only while developing:
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| vite, @vitejs/plugin-react | 8.4.4, 6.3.1 | MIT | Development server and build |
+| typescript | 7.0.2 | Apache-2.0 | Type checking |
+| vitest | 5.1.2 | MIT | Unit tests |
+| @playwright/test | 1.66.0 | Apache-2.0 | Browser tests |
+| oxlint | 1.98.0 | MIT | Code style checks |
+| @types/node, @types/react, @types/react-dom | 26.6.12, 19.3.4, 19.3.0 | MIT | Type information |
+
+The project started from the official Vite `react-ts` starter. Its demo page, styles and images were removed. The config files and the line that starts React come from it. axe-core (MPL-2.0) was run once as an outside check and is not part of the project.
+
+## Pictures and fonts
+
+The logo, drawings and measuring illustration are original SVG made for this project. Fonts are Archivo and JetBrains Mono, bundled with the app so it works offline (both SIL Open Font License 1.1, from the @fontsource-variable packages). There are no outside photos, video clips or team logos.
+
+## How AI was used
+
+| Work | Who did it |
+| --- | --- |
+| Written brief: problem, features, rules, sample data, design direction | Written by me (SanilSharpsheep), without AI help |
+| App code, styles, drawings | Claude (Anthropic), following that brief |
+| Automated tests and running them | Claude |
+| First drafts of the README, credits, demo plan and Devpost text | Claude |
+| Practice judge review that suggested several parts at once, saving leftovers, the tight-fit warning, QR labels and the 1 mm demo | ChatGPT (OpenAI) |
+| Version 1.2 redesign: shop-rack look, material textures, Rack view, first-visit rack, layout checks | Claude (Anthropic), working from the direction of Harshit Ravlua, a teammate |
+| December 18 code review, fixes, team review dialog, photo controls, regression tests, Windows build and documentation updates | ChatGPT with Codex (OpenAI), using selected review guides from [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [gstack](https://github.com/garrytan/gstack) |
+| December 18 review of 1.1: fixed a corner landing off where its handle was dropped, kept the Start file from serving an out-of-date build, reran all tests and accessibility scans | Claude |
+| December 24 review of 1.2.0: fonts missing from the Start file, long names on the rack, colors, unused buttons, font licenses, new tests | Claude |
+| Screen recordings and the silent captioned video | Claude, recorded from the app with a scripted mouse pointer |
+| Trying it with real scrap and real people | **Not done yet** |
+| Video filming and editing | **Not done yet** |
