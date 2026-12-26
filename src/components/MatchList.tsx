@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { explainRejection } from '../domain/explain'
 import { canDraw, isNearThickness } from '../domain/match'
-import type { MatchResult, PartRequest, Rejection } from '../domain/types'
+import type { MatchResult, PartRequest, Rejection, Stock } from '../domain/types'
 import { longestSide } from '../domain/layout'
 import { formatSize } from '../domain/inches'
 import { formatPercent } from '../domain/units'
@@ -16,7 +16,7 @@ interface Props {
   selectedId?: string
   onSelect: (stockId: string) => void
   /** Search again with the thickness this piece was saved with. */
-  onThickness: (thicknessUm: number) => void
+  onThickness: (stock: Stock) => void
 }
 
 export function MatchList({ result, request, selectedId, onSelect, onThickness }: Props) {
@@ -94,7 +94,7 @@ export function MatchList({ result, request, selectedId, onSelect, onThickness }
                       type="button"
                       className="button small"
                       aria-label={`Use thickness of ${rejection.stock.displayId}`}
-                      onClick={() => onThickness(rejection.stock.thicknessUm)}
+                      onClick={() => onThickness(rejection.stock)}
                     >
                       Use thickness
                     </button>

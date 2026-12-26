@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { explainMatch } from '../domain/explain'
+import { explainBorrowedThickness, explainMatch } from '../domain/explain'
 import { lengthText, type Unit } from '../domain/inches'
 import { areaOf, canDraw, defaultOrientation, findMatches, roomAcrossPieces } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
@@ -23,6 +23,8 @@ export interface Finder {
   attempted: boolean
   /** What the person picked from the list. null means "show the best". */
   selectedId: string | null
+  /** Set by Use thickness: whose thickness is in the form, and what the person had typed. */
+  borrowed?: { stockId: string; typedUm: number }
 }
 
 interface Props {
@@ -76,16 +78,31 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     if (focusResult > 0) heading.current?.focus()
   }, [focusResult])
 
-  const change = (update: Partial<RequestDraft>) => {
+  const change = (update: Partial<RequestDraft>, borrowed?: Finder['borrowed']) => {
     stopPlayback()
     const next = { ...draft, ...update }
     // Names and prices cannot change a fit, so they keep the current selection.
     const affectsFit = Object.keys(update).some((key) => key !== 'partName' && key !== 'price')
-    setFinder((old) => ({ ...old, draft: next, selectedId: affectsFit ? null : old.selectedId }))
+    setFinder((old) => ({
+      ...old,
+      draft: next,
+      selectedId: affectsFit ? null : old.selectedId,
+      // Typing a thickness makes it the person's own again.
+      borrowed: update.thickness === undefined ? old.borrowed : borrowed,
+    }))
     if (update.allowRotation && submitted && !prefersReducedMotion()) {
       const parsed = validateRequest(next)
       if (parsed.ok && findMatches(inventory, parsed.value).matches[0]?.orientation === 90) playTurn(90)
     }
+  }
+  const borrowThickness = (stock: Stock) => {
+    if (!request) return
+    const typedUm = finder.borrowed?.typedUm ?? request.thicknessUm
+    change(
+      { thickness: lengthText(stock.thicknessUm, unit, PART_ROUNDING.thickness) },
+      typedUm === stock.thicknessUm ? undefined : { stockId: stock.id, typedUm },
+    )
+    setFocusResult((n) => n + 1)
   }
   const submit = (): boolean => {
     stopPlayback()
@@ -148,6 +165,10 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   }
 
   const subject = result && pickSubject(result, selectedId)
+  // Left out if that piece was deleted or its thickness was edited since.
+  const lender = finder.borrowed && inventory.find((s) => s.id === finder.borrowed?.stockId && s.thicknessUm === request?.thicknessUm)
+  const thicknessNote =
+    lender && finder.borrowed && explainBorrowedThickness(lender.displayId, lender.thicknessUm, finder.borrowed.typedUm, unit)
   const rank = result && subject?.kind === 'match' ? result.matches.indexOf(subject) : 0
   const keeps =
     result && subject?.kind === 'match'
@@ -166,6 +187,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       <div className="finder-result">
         <p className="visually-hidden" role="status">
           {announce(result, request, unit)}
+          {thicknessNote && ` ${thicknessNote}`}
         </p>
         {!request || !result ? (
           <section className="panel empty">
@@ -184,6 +206,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               total={result.matches.length}
               keeps={keeps}
               priceSource={sample && draft.price === samplePrice ? 'sample price' : 'your price'}
+              thicknessNote={thicknessNote}
               view={view}
               onView={(orientation) => {
                 stopPlayback()
@@ -201,6 +224,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             headingRef={heading}
             result={result}
             quantity={request.quantity}
+            thicknessNote={thicknessNote}
             inventory={inventory}
             onAllowRotation={() => change({ allowRotation: true })}
             onAdd={onAdd}
@@ -228,7 +252,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             />
           </section>
         )}
-        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} onThickness={(um) => { change({ thickness: lengthText(um, unit, PART_ROUNDING.thickness) }); setFocusResult((n) => n + 1) }} />}
+        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} onThickness={borrowThickness} />}
       </div>
     </div>
   )
@@ -250,10 +274,11 @@ function announce(result: MatchResult | undefined, request: PartRequest | undefi
   return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request, unit)} It uses ${formatPercent(best.utilization)} of the piece.`
 }
 
-function NoMatch({ headingRef, result, quantity, inventory, onAllowRotation, onAdd, onSample }: {
+function NoMatch({ headingRef, result, quantity, thicknessNote, inventory, onAllowRotation, onAdd, onSample }: {
   headingRef: React.Ref<HTMLHeadingElement>
   result: MatchResult
   quantity: number
+  thicknessNote?: string
   inventory: Stock[]
   onAllowRotation: () => void
   onAdd: () => void
@@ -280,6 +305,11 @@ function NoMatch({ headingRef, result, quantity, inventory, onAllowRotation, onA
                   ? `Used together, the pieces below have room for ${room}. You would need new stock for ${quantity - room} more.`
               : 'The reasons are listed below. Check the closest ones by hand, or add another piece.'}
       </p>
+      {thicknessNote && (
+        <p className="notice notice-warning result-note" data-testid="thickness-note">
+          {thicknessNote}
+        </p>
+      )}
       <div className="button-row">
         {n > 0 && (
           <button type="button" className="button primary" onClick={onAllowRotation}>

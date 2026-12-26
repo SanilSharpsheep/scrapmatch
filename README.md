@@ -28,6 +28,8 @@ Three changes suggested by Prelint, an AI reviewer that read the 1.3 pull reques
 - 3/16 inch is 4.763 mm, and people often write 4.76. Those are still different thicknesses, so the piece is refused. If everything else fits and the difference is at most 0.01 mm, the app now says it may be the same sheet, and **Use thickness** searches again with that piece's thickness.
 - The labels panel says which unit the labels will print in.
 
+Version 1.4.1 adds one more, from Prelint's review of 1.4. After **Use thickness**, a note on the result says which thickness was searched, which piece it came from, what you had typed, and that pieces saved with the typed thickness are left out. It goes away when you type a thickness yourself.
+
 ## What changed in 1.3
 
 You can now work in inches. The **mm / in** switch is at the top of every page, and this browser remembers your choice.
@@ -197,6 +199,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Windows results for 1.4.1
+
+December 26, 2026. Windows 11, Node 26.13.0 and Google Chrome 159. Lint and TypeScript passed. All 228 unit tests passed. All 44 browser journeys passed in development and again against the built app. axe-core was run on 44 screens from 320 to 1440 px wide, including the new note, and found no violations. That is an automated scan and does not prove WCAG compliance. Not tested: real phones, Safari, Firefox, screen readers, printers.
 
 ### Windows results for 1.4.0
 

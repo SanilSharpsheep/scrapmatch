@@ -56,6 +56,12 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
   }
 }
 
+/** After a search borrows a piece's thickness, says so, because the part was typed with another one. */
+export function explainBorrowedThickness(displayId: string, usedUm: number, typedUm: number, unit: Unit = 'mm'): string {
+  const [used, typed] = formatDifferent(usedUm, typedUm, unit)
+  return `Searched at ${used}, the thickness of ${displayId}. You typed ${typed}, so pieces saved with that thickness are left out.`
+}
+
 /** The written version of the drawing. */
 export function describePlacement(p: Placement, request: PartRequest, unit: Unit = 'mm'): string {
   const way = p.orientation === 90 ? 'turned 90°' : 'as entered'

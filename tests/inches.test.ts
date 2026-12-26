@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { compareWithHere } from '../src/components/scanned'
 import { SAMPLE_REQUEST, sampleInventory } from '../src/data/sample'
 import { writeList } from '../src/data/transfer'
-import { explainRejection, explainTight } from '../src/domain/explain'
+import { explainBorrowedThickness, explainRejection, explainTight } from '../src/domain/explain'
 import {
   convertPrice, convertText, formatDifferent, formatEstimate, formatLargeArea, formatLength, formatShortfall, formatSize, formatSmallArea,
   lengthText, parseLength, parsePriceIn, priceText, type Rounding, type Unit,
@@ -195,6 +195,11 @@ describe('matching parts typed in inches', () => {
     const miss = checkPiece(offcut('6', '4'), request) as Rejection
     expect(miss.reason).toBe('size')
     expect(explainRejection(miss, request, 'in')).toBe('1/64 in too narrow. The part needs 6 1/64 × 3 in and this has 6 × 4 in.')
+  })
+
+  it('says when a search used the thickness of a piece in place of the typed one', () => {
+    expect(explainBorrowedThickness('AL-001', 4760, 4763)).toBe('Searched at 4.76 mm, the thickness of AL-001. You typed 4.763 mm, so pieces saved with that thickness are left out.')
+    expect(explainBorrowedThickness('AL-001', 4760, 4763, 'in')).toContain('Searched at 3/16 in (4.76 mm), the thickness of AL-001. You typed 3/16 in (4.763 mm)')
   })
 
   it('explains two thicknesses that look the same in inches', () => {

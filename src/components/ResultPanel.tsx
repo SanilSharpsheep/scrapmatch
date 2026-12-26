@@ -30,6 +30,8 @@ interface Props {
   /** The next bigger piece that also fits, if there is one. */
   keeps?: Match
   priceSource: string
+  /** Set when the search used a piece's thickness in place of the typed one. */
+  thicknessNote?: string
   view: ViewState | null
   onView: (orientation: Orientation) => void
   onReplay: () => void
@@ -39,7 +41,7 @@ interface Props {
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, thicknessNote, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -73,6 +75,11 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
             {total === 1 ? 'The only piece that fits.' : rank === 0 ? 'Smallest piece that fits.' : 'A smaller piece also fits.'}
             {keeps &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
+          </p>
+        )}
+        {thicknessNote && (
+          <p className="notice notice-warning result-note" data-testid="thickness-note">
+            {thicknessNote}
           </p>
         )}
         {stock.sizeFrom && (
