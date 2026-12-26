@@ -11,13 +11,16 @@ import { compareWithHere } from './components/scanned'
 import { ScannedPiece } from './components/ScannedPiece'
 import { ShareList } from './components/ShareList'
 import { StockEditor } from './components/StockEditor'
+import { UnitSwitch } from './components/UnitSwitch'
 import { StoreProblem } from './data/rules'
 import { SAMPLE_REQUEST, sampleInventory } from './data/sample'
 import { MemoryStore, PersonalStore, type Store } from './data/store'
+import type { Unit } from './domain/inches'
 import { isLabelHash, readLabelHash } from './domain/label'
-import { EMPTY_REQUEST } from './domain/request'
+import { convertDraft, EMPTY_REQUEST, isBlank } from './domain/request'
 import type { Match, PartRequest, Reuse, Stock } from './domain/types'
 import { useStoreState } from './lib/hooks'
+import { rememberedUnit, rememberUnit, UnitContext } from './lib/unit'
 
 const VIEWS = { find: 'Find a piece', inventory: 'Inventory', history: 'History' } as const
 /** 'piece' is what opens after scanning a label. It has no tab of its own. */
@@ -37,7 +40,7 @@ type DialogState =
 type Notice = { text: string; undo?: Reuse; problem?: boolean; id: number }
 
 const startSample = () => new MemoryStore('sample', sampleInventory())
-const sampleFinder = (): Finder => ({ draft: { ...SAMPLE_REQUEST }, submitted: true, attempted: true, selectedId: null })
+const sampleFinder = (unit: Unit): Finder => ({ draft: convertDraft(SAMPLE_REQUEST, unit), submitted: true, attempted: true, selectedId: null })
 
 export function App() {
   const [personal] = useState(() => new PersonalStore())
@@ -45,10 +48,11 @@ export function App() {
   const [sample, setSample] = useState<MemoryStore | null>(() => (currentHash() === 'sample' ? startSample() : null))
   const store: Store = sample ?? temporary ?? personal
 
+  const [unit, setUnit] = useState(rememberedUnit)
   const [view, setView] = useState<View>(() => toView(currentHash()))
   const [scanned, setScanned] = useState(() => readLabelHash(currentHash()))
-  const [ownFinder, setOwnFinder] = useState<Finder>({ draft: EMPTY_REQUEST, submitted: false, attempted: false, selectedId: null })
-  const [exampleFinder, setExampleFinder] = useState<Finder>(sampleFinder)
+  const [ownFinder, setOwnFinder] = useState<Finder>(() => ({ draft: convertDraft(EMPTY_REQUEST, unit), submitted: false, attempted: false, selectedId: null }))
+  const [exampleFinder, setExampleFinder] = useState<Finder>(() => sampleFinder(unit))
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
@@ -63,14 +67,23 @@ export function App() {
 
   const openSample = useCallback(() => {
     setSample(startSample())
-    setExampleFinder(sampleFinder())
+    setExampleFinder(sampleFinder(unit))
     setNotice(null)
     setDialog(null)
     window.location.hash = 'find'
-  }, [])
+  }, [unit])
   const leaveSample = () => {
     setSample(null)
     setNotice(null)
+  }
+
+  /** What is typed in both forms is rewritten in the new unit, so the parts stay the same size. */
+  const changeUnit = (next: Unit) => {
+    setUnit(next)
+    rememberUnit(next)
+    const convert = (old: Finder): Finder => ({ ...old, draft: convertDraft(old.draft, next) })
+    setOwnFinder(convert)
+    setExampleFinder(convert)
   }
 
   // Simple page switching with the part of the address after "#". A link that
@@ -101,7 +114,11 @@ export function App() {
   const draftReady = useRef(false)
   useEffect(() => {
     void personal.loadDraft().then((draft) => {
-      if (draft) setOwnFinder((old) => (old.draft === EMPTY_REQUEST ? { ...old, draft: { ...EMPTY_REQUEST, ...draft } } : old))
+      if (draft) {
+        setOwnFinder((old) =>
+          isBlank(old.draft) ? { ...old, draft: convertDraft({ ...EMPTY_REQUEST, ...draft }, old.draft.unit ?? 'mm') } : old,
+        )
+      }
       draftReady.current = true
     })
   }, [personal])
@@ -141,7 +158,7 @@ export function App() {
       : SAVED_NOTE
 
   return (
-    <>
+    <UnitContext value={unit}>
       <MaterialSprite />
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('view-title')?.focus() }}>
         Skip to content
@@ -161,8 +178,10 @@ export function App() {
             </a>
           ))}
         </nav>
+        <UnitSwitch unit={unit} onChange={changeUnit} />
         <button type="button" className="button add" onClick={() => setDialog({ kind: 'edit' })} disabled={broken || loading}>
-          <Plus size={18} aria-hidden="true" /> Add piece
+          <Plus size={18} aria-hidden="true" />
+          <span>Add<span className="add-more"> piece</span></span>
         </button>
       </header>
 
@@ -225,7 +244,7 @@ export function App() {
         {view === 'piece' && !loading && (
           <ScannedPiece
             details={scanned}
-            here={scanned ? compareWithHere(scanned, data.stock) : { message: '', warn: true }}
+            here={scanned ? compareWithHere(scanned, data.stock, unit) : { message: '', warn: true }}
             onAdd={async () => {
               if (!scanned) return
               try {
@@ -333,7 +352,7 @@ export function App() {
           }}
         />
       )}
-    </>
+    </UnitContext>
   )
 }
 

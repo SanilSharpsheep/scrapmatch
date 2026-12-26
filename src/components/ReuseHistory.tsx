@@ -1,6 +1,8 @@
 import { Plus, Undo2 } from 'lucide-react'
 import type { Reuse, Stock } from '../domain/types'
-import { formatM2, formatMm2, formatSize, formatUsd } from '../domain/units'
+import { formatLargeArea, formatSize, formatSmallArea } from '../domain/inches'
+import { formatUsd } from '../domain/units'
+import { useUnit } from '../lib/unit'
 import { totalReuse } from '../domain/value'
 
 interface Props {
@@ -15,6 +17,7 @@ const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 
 
 export function ReuseHistory({ history, stock, sample, onUndo, onLeftover }: Props) {
   const totals = totalReuse(history)
+  const unit = useUnit()
   return (
     <div className="page">
       <header className="page-head">
@@ -45,7 +48,7 @@ export function ReuseHistory({ history, stock, sample, onUndo, onLeftover }: Pro
               </div>
               <div>
                 <dt>Part area reused</dt>
-                <dd>{formatM2(totals.areaUm2)} m²</dd>
+                <dd>{formatLargeArea(totals.areaUm2, unit)}</dd>
               </div>
               <div>
                 <dt>Estimated material value{totals.pricedOnly && ', priced entries only'}</dt>
@@ -85,8 +88,8 @@ export function ReuseHistory({ history, stock, sample, onUndo, onLeftover }: Pro
                   )}
                 </div>
                 <p>
-                  <span className="mono">{formatSize(entry.request.widthUm, entry.request.heightUm)} mm</span>
-                  <span className="quiet">{formatMm2(entry.partAreaUm2)} mm² reused</span>
+                  <span className="mono">{formatSize(entry.request.widthUm, entry.request.heightUm, unit)} {unit}</span>
+                  <span className="quiet">{formatSmallArea(entry.partAreaUm2, unit)} reused</span>
                 </p>
                 <p>
                   {entry.estimatedValueCents === undefined ? (

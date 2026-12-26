@@ -2,11 +2,14 @@ import { Camera } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { openPhoto, PHOTO_TYPES, PhotoProblem, type OpenedPhoto } from '../data/photo'
 import { estimateSize, REFERENCES, type Point, type Quad } from '../domain/perspective'
+import { formatEstimate } from '../domain/inches'
 import { arrangeHandles } from '../domain/handles'
 import { useElementSize } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { Dialog } from './Dialog'
 
 interface Props {
+  /** The size as text, in the unit on screen. */
   onUse: (size: { width: string; height: string }, file: File) => void
   onClose: () => void
 }
@@ -113,6 +116,7 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
   onClose: () => void
   onOther: () => void
 }) {
+  const unit = useUnit()
   const [corners, setCorners] = useState(() => startAt(photo))
   const [active, setActive] = useState<number | null>(null)
   const [referenceKey, setReferenceKey] = useState<string>(REFERENCES[0].key)
@@ -167,6 +171,11 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
 
   const points = (from: number) => corners.slice(from, from + 4).map((c) => `${c.x},${c.y}`).join(' ')
   const usable = estimate !== undefined && !estimate.crooked && estimate.safeWidthMm > 0 && estimate.safeHeightMm > 0
+
+  const fill = estimate && {
+    width: formatEstimate(estimate.safeWidthMm, unit, 'down'),
+    height: formatEstimate(estimate.safeHeightMm, unit, 'down'),
+  }
 
   return (
     <>
@@ -284,10 +293,10 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
         ) : (
           <>
             <p className="measure-size">
-              About <span className="mono">{estimate.widthMm.toFixed(0)} × {estimate.heightMm.toFixed(0)}</span> mm
+              About <span className="mono">{formatEstimate(estimate.widthMm, unit, 'nearest')} × {formatEstimate(estimate.heightMm, unit, 'nearest')}</span> {unit}
             </p>
             <p className="quiet">
-              Could be off by {Math.ceil(estimate.widthErrorMm)} mm in width and {Math.ceil(estimate.heightErrorMm)} mm in height,
+              Could be off by {formatEstimate(estimate.widthErrorMm, unit, 'up')} {unit === 'in' ? 'inch' : 'mm'} in width and {formatEstimate(estimate.heightErrorMm, unit, 'up')} {unit === 'in' ? 'inch' : 'mm'} in height,
               so ScrapMatch fills in the smaller size.
             </p>
           </>
@@ -298,9 +307,9 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
           type="button"
           className="button primary"
           disabled={!usable}
-          onClick={() => estimate && onUse({ width: String(estimate.safeWidthMm), height: String(estimate.safeHeightMm) })}
+          onClick={() => fill && onUse(fill)}
         >
-          {usable ? `Use ${estimate.safeWidthMm} × ${estimate.safeHeightMm} mm` : 'Use this size'}
+          {usable && fill ? `Use ${fill.width} × ${fill.height} ${unit}` : 'Use this size'}
         </button>
         <button type="button" className="button" onClick={onOther}>
           Another photo

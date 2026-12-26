@@ -3,7 +3,8 @@ import { findMatches, place } from '../domain/match'
 import { validateRequest } from '../domain/request'
 import type { Orientation } from '../domain/types'
 import { describeShortfall } from '../domain/explain'
-import { formatMm, formatSize } from '../domain/units'
+import { formatSize } from '../domain/inches'
+import { formatMm } from '../domain/units'
 
 /** The first-visit preview. Drawn from the sample data by the real engine. */
 export function ExampleFigure() {

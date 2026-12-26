@@ -70,9 +70,6 @@ export function formatMm(exactUm: number): string {
   return fraction ? `${whole}.${fraction}` : String(whole)
 }
 
-export const formatSize = (widthUm: number, heightUm: number): string =>
-  `${formatMm(widthUm)} × ${formatMm(heightUm)}`
-
 /** At most one decimal, and never a rounded 100% or 0% that is not really true. */
 export function formatPercent(ratio: number): string {
   const rounded = Math.round(ratio * 1000) / 10
@@ -84,9 +81,6 @@ export function formatPercent(ratio: number): string {
 export const formatUsd = (cents: number): string =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
-/** Areas are kept in µm². 1 mm² is a million of them, 1 m² is a million million. */
-export const formatMm2 = (um2: number): string =>
-  (um2 / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 })
-
+/** Areas are kept in µm². 1 m² is a million million of them. */
 export const formatM2 = (um2: number): string =>
   (um2 / 1e12).toLocaleString('en-US', { maximumFractionDigits: 4 })

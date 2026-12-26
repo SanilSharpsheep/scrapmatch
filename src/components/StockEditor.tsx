@@ -2,11 +2,12 @@ import { Camera, Ruler, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { makeThumbnail, PHOTO_TYPES, PhotoProblem } from '../data/photo'
 import { StoreProblem } from '../data/rules'
+import { formatLength, formatSize, lengthText } from '../domain/inches'
 import { isMaterialKey, materialLabel, nextDisplayId } from '../domain/materials'
-import { MAX_ID_LENGTH, MAX_NAME_LENGTH, validateStock, type Errors, type StockDraft } from '../domain/request'
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, validateStock, type Errors, type StockDraft } from '../domain/request'
 import type { Reuse, Stock, StockInput } from '../domain/types'
-import { formatMm, formatSize } from '../domain/units'
 import { focusFirstError } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { Dialog } from './Dialog'
 import { MaterialField, TextField } from './Field'
 import { Photo } from './Photo'
@@ -24,27 +25,29 @@ interface Props {
 }
 
 export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose }: Props) {
-  const [draft, setDraft] = useState<StockDraft>(() =>
-    stock
+  const unit = useUnit()
+  const [draft, setDraft] = useState<StockDraft>(() => ({
+    unit,
+    ...(stock
       ? {
           displayId: stock.displayId,
           materialKey: stock.materialKey,
-          thickness: formatMm(stock.thicknessUm),
-          width: formatMm(stock.widthUm),
-          height: formatMm(stock.heightUm),
+          thickness: lengthText(stock.thicknessUm, unit, STOCK_ROUNDING.thickness),
+          width: lengthText(stock.widthUm, unit, STOCK_ROUNDING.width),
+          height: lengthText(stock.heightUm, unit, STOCK_ROUNDING.height),
           bin: stock.bin,
         }
       : leftoverOf
         ? {
             displayId: nextDisplayId(leftoverOf.stock.materialKey, takenIds),
             materialKey: leftoverOf.stock.materialKey,
-            thickness: formatMm(leftoverOf.stock.thicknessUm),
+            thickness: lengthText(leftoverOf.stock.thicknessUm, unit, STOCK_ROUNDING.thickness),
             width: '',
             height: '',
             bin: leftoverOf.stock.bin,
           }
-        : { displayId: '', materialKey: '', thickness: '', width: '', height: '', bin: '' },
-  )
+        : { displayId: '', materialKey: '', thickness: '', width: '', height: '', bin: '' }),
+  }))
   const [ownId, setOwnId] = useState(Boolean(stock))
   const [photo, setPhoto] = useState<Blob | undefined>(stock?.photo)
   const [sizeFrom, setSizeFrom] = useState(stock?.sizeFrom)
@@ -71,7 +74,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
       setErrors(checked.ok ? {} : checked.errors)
     }
   }
-  const field = (name: keyof StockDraft) => ({
+  const field = (name: Exclude<keyof StockDraft, 'unit'>) => ({
     id: `stock-${name}`,
     value: draft[name],
     error: errors[name],
@@ -139,16 +142,16 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
           {leftoverOf ? (
             <p className="span-2">
               Same material as {leftoverOf.stock.displayId}: <strong>{materialLabel(leftoverOf.stock.materialKey)}</strong>,{' '}
-              <strong>{formatMm(leftoverOf.stock.thicknessUm)} mm</strong> thick. It was{' '}
-              {formatSize(leftoverOf.stock.widthUm, leftoverOf.stock.heightUm)} mm before the cut.
+              <strong>{formatLength(leftoverOf.stock.thicknessUm, unit)} {unit}</strong> thick. It was{' '}
+              {formatSize(leftoverOf.stock.widthUm, leftoverOf.stock.heightUm, unit)} {unit} before the cut.
             </p>
           ) : (
             <MaterialField {...field('materialKey')} label="Material" className="span-2" />
           )}
           <TextField {...field('displayId')} label="Piece ID" maxLength={MAX_ID_LENGTH} hint="Write this on the piece" className={`mono-input ${leftoverOf ? 'span-2' : ''}`} />
-          {!leftoverOf && <TextField {...field('thickness')} label="Thickness" unit="mm" numeric hint="⅛ inch is 3.175 mm" />}
-          <TextField {...field('width')} label="Clear width ↔" unit="mm" numeric />
-          <TextField {...field('height')} label="Clear height ↕" unit="mm" numeric />
+          {!leftoverOf && <TextField {...field('thickness')} label="Thickness" unit={unit} numeric hint={unit === 'in' ? 'Like 1/8 or 0.125' : '⅛ inch is 3.175 mm'} />}
+          <TextField {...field('width')} label="Clear width ↔" unit={unit} numeric />
+          <TextField {...field('height')} label="Clear height ↕" unit={unit} numeric />
           <div className="span-2 estimate-row">
             {sizeFrom ? (
               <>

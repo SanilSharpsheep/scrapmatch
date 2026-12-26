@@ -1,8 +1,10 @@
 import { Fragment, useMemo } from 'react'
 import type { MatchResult, Stock } from '../domain/types'
-import { formatPercent, formatSize } from '../domain/units'
+import { formatSize } from '../domain/inches'
+import { formatPercent } from '../domain/units'
 import { materialLabel } from '../domain/materials'
 import { useElementSize } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { materialPatternId } from '../lib/materialTone'
 import { rackLayout } from '../lib/rackLayout'
 import './rack.css'
@@ -26,6 +28,7 @@ function stampFor(id: string, w: number, h: number): string | undefined {
 
 export function Rack({ stock, result, selectedId, onSelect, canSelect, label }: Props) {
   const [ref, size] = useElementSize<HTMLDivElement>()
+  const unit = useUnit()
   const width = size?.width ?? 320
   const maxWidthPx = Math.max(120, width - 24)
   const maxPiecePx = Math.max(60, Math.min(220, maxWidthPx))
@@ -51,7 +54,7 @@ export function Rack({ stock, result, selectedId, onSelect, canSelect, label }: 
                 const isRejected = rejected.has(s.id)
                 const match = matchOf.get(s.id)
                 const selected = selectedId === s.id
-                const base = `${s.displayId} in ${s.bin}, ${formatSize(s.widthUm, s.heightUm)} millimeters`
+                const base = `${s.displayId} in ${s.bin}, ${formatSize(s.widthUm, s.heightUm, unit)} ${unit === 'in' ? 'inches' : 'millimeters'}`
                 const state = match
                   ? `, fits, ${formatPercent(match.utilization)} used, rank ${rank}${rank === 1 ? ', best' : ''}`
                   : isRejected

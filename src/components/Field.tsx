@@ -54,7 +54,8 @@ export function TextField({
         <input
           id={id}
           type="text"
-          inputMode={numeric ? 'decimal' : undefined}
+          // Number keypads on phones often have no "/" or space, which 3 1/2 needs.
+          inputMode={numeric && unit !== 'in' ? 'decimal' : undefined}
           className={numeric ? 'numeric' : undefined}
           value={value}
           maxLength={maxLength}

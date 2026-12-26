@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { explainMatch } from '../domain/explain'
+import type { Unit } from '../domain/inches'
 import { areaOf, canDraw, defaultOrientation, findMatches, roomAcrossPieces } from '../domain/match'
 import { validateRequest, type RequestDraft } from '../domain/request'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { prefersReducedMotion } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { SAMPLE_REQUEST, sampleInventory } from '../data/sample'
 import { ExampleFigure } from './ExampleFigure'
 import { Rack } from './Rack'
@@ -40,6 +42,7 @@ const TURN_MS = 1000
 
 export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onUse }: Props) {
   const { draft, submitted, attempted, selectedId } = finder
+  const unit = useUnit()
   const heading = useRef<HTMLHeadingElement>(null)
   const [focusResult, setFocusResult] = useState(sample ? 1 : 0)
   const [view, setView] = useState<ViewState | null>(null)
@@ -162,7 +165,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       </div>
       <div className="finder-result">
         <p className="visually-hidden" role="status">
-          {announce(result, request)}
+          {announce(result, request, unit)}
         </p>
         {!request || !result ? (
           <section className="panel empty">
@@ -240,11 +243,11 @@ function pickSubject(result: MatchResult, selectedId: string | null): Match | Si
   return miss ?? result.matches[0]
 }
 
-function announce(result: MatchResult | undefined, request: PartRequest | undefined): string {
+function announce(result: MatchResult | undefined, request: PartRequest | undefined, unit: Unit): string {
   if (!result || !request) return 'The form needs fixing before matches can be shown.'
   const [best] = result.matches
   if (!best) return 'No piece fits this part.'
-  return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request)} It uses ${formatPercent(best.utilization)} of the piece.`
+  return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request, unit)} It uses ${formatPercent(best.utilization)} of the piece.`
 }
 
 function NoMatch({ headingRef, result, quantity, inventory, onAllowRotation, onAdd, onSample }: {

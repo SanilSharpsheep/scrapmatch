@@ -1,6 +1,6 @@
+import { formatLength, type Unit } from './inches'
 import { blockOf, isSquare, place } from './match'
 import type { Orientation, PartRequest, Placement, Stock } from './types'
-import { formatMm } from './units'
 
 /**
  * Works out where everything goes in the drawing, in screen pixels.
@@ -44,6 +44,14 @@ export function gridSizeMm(scale: number): number {
   return 10 * power
 }
 
+const INCH_STEPS = [1 / 64, 1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 3, 6, 12, 24, 36, 60, 120]
+
+/** The same idea with sizes found on an inch ruler or a tape measure. */
+export function gridSizeInches(scale: number): number {
+  const target = 16 / scale / 25.4
+  return INCH_STEPS.find((step) => step >= target) ?? 120 * Math.ceil(target / 120)
+}
+
 /**
  * A part that fits is centered. A part that is too long starts at the margin
  * line instead, so the bit that sticks out is exactly the reported shortfall.
@@ -55,8 +63,9 @@ export function layoutDrawing(
   stock: Stock,
   request: PartRequest,
   frame: { width: number; height: number },
-  options: { shown: Orientation; comparing: boolean },
+  options: { shown: Orientation; comparing: boolean; unit?: Unit },
 ): DrawingLayout {
+  const { unit = 'mm' } = options
   const mm = (um: number) => um / 1000
   const margin = mm(request.marginUm)
   const stockW = mm(stock.widthUm)
@@ -82,10 +91,10 @@ export function layoutDrawing(
   const pad = {
     top: DIMENSION_GAP + 14,
     bottom: DIMENSION_GAP + 14,
-    left: DIMENSION_GAP + formatMm(stock.heightUm).length * LABEL_CHAR,
+    left: DIMENSION_GAP + formatLength(stock.heightUm, unit).length * LABEL_CHAR,
     right:
       DIMENSION_GAP +
-      Math.max(...inMm.map((p) => formatMm(p.placement.partHeightUm).length)) * LABEL_CHAR,
+      Math.max(...inMm.map((p) => formatLength(p.placement.partHeightUm, unit).length)) * LABEL_CHAR,
   }
   const room = {
     w: Math.max(24, frame.width - pad.left - pad.right),
@@ -129,7 +138,7 @@ export function layoutDrawing(
         return [p.orientation, { placement: p.placement, box: toPx(p.x, p.y, p.w, p.h), cells }]
       }),
     ),
-    gridMm: gridSizeMm(scale),
+    gridMm: unit === 'in' ? gridSizeInches(scale) * 25.4 : gridSizeMm(scale),
   }
 }
 

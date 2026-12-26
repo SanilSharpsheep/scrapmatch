@@ -4,7 +4,9 @@ import { describePlacement, describeShortfall, explainMatch, explainRejection, e
 import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
 import { materialLabel } from '../domain/materials'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection } from '../domain/types'
-import { formatMm, formatPercent, formatSize, formatUsd } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { formatPercent, formatUsd } from '../domain/units'
+import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
 import { FitDiagram } from './FitDiagram'
@@ -39,6 +41,7 @@ interface Props {
 
 export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
+  const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
   const shown = view?.orientation ?? defaultOrientation(subject)
   const placement = place(stock, request, shown)
@@ -63,7 +66,7 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
           </div>
         )}
         <p className="why">
-          {subject.kind === 'match' ? explainMatch(subject, request) : explainRejection(subject, request)}
+          {subject.kind === 'match' ? explainMatch(subject, request, unit) : explainRejection(subject, request, unit)}
         </p>
         {match && (
           <p className="quiet">
@@ -79,7 +82,7 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
         )}
         {match && isTight(match) && (
           <p className="notice notice-warning result-note" data-testid="tight">
-            {explainTight(match)}
+            {explainTight(match, unit)}
           </p>
         )}
         {subject.kind === 'rejection' && isNearMiss(subject) && (
@@ -145,7 +148,7 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
         <div className="title-block">
           {/* The written version of the drawing, for screen readers and for anyone who prefers text. */}
           <p className="visually-hidden" data-testid="diagram-text">
-            {`${stock.displayId} in ${stock.bin}. ${describePlacement(placement, request)}`}
+            {`${stock.displayId} in ${stock.bin}. ${describePlacement(placement, request, unit)}`}
           </p>
           <dl>
             <Cell label="Piece" wide={false}>
@@ -165,24 +168,24 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
               </Cell>
             )}
             <Cell label="Material">
-              {materialLabel(stock.materialKey)}, <span className="mono">{formatMm(stock.thicknessUm)}</span> mm
+              {materialLabel(stock.materialKey)}, <span className="mono">{formatLength(stock.thicknessUm, unit)}</span> {unit}
             </Cell>
             <Cell label="Clear area" half="first">
-              <span className="mono">{formatSize(stock.widthUm, stock.heightUm)}</span> mm
+              <span className="mono">{formatSize(stock.widthUm, stock.heightUm, unit)}</span> {unit}
             </Cell>
             <Cell label="Inside margin" half="second">
-              <span className="mono">{formatSize(placement.usableWidthUm, placement.usableHeightUm)}</span> mm
+              <span className="mono">{formatSize(placement.usableWidthUm, placement.usableHeightUm, unit)}</span> {unit}
             </Cell>
             <Cell label={`${request.quantity > 1 ? 'Each part' : 'Part'}, ${shown === 90 ? 'turned 90°' : 'as entered'}`} half={match && !previewing ? 'first' : undefined}>
-              <span className="mono">{formatSize(placement.partWidthUm, placement.partHeightUm)}</span> mm
+              <span className="mono">{formatSize(placement.partWidthUm, placement.partHeightUm, unit)}</span> {unit}
             </Cell>
             {match && !previewing ? (
               <>
                 <Cell label="Space left inside" half="second">
                   <span className="mono" data-testid="residual">
-                    {formatSize(match.residualXUm, match.residualYUm)}
+                    {formatSize(match.residualXUm, match.residualYUm, unit)}
                   </span>{' '}
-                  mm, so <span className="mono">{formatSize(match.residualXUm / 2, match.residualYUm / 2)}</span> each side
+                  {unit}, so <span className="mono">{formatSize(match.residualXUm / 2, match.residualYUm / 2, unit)}</span> each side
                 </Cell>
                 <Cell label="Estimated material value">
                   {valueCents === undefined ? (
@@ -201,7 +204,7 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
               </>
             ) : (
               <Cell label="Result">
-                {placement.holdsAll ? 'Fits this way round' : placement.fits ? `Room for ${placement.capacity} of ${request.quantity}` : `Doesn't fit. Piece is ${describeShortfall(placement)}`}
+                {placement.holdsAll ? 'Fits this way round' : placement.fits ? `Room for ${placement.capacity} of ${request.quantity}` : `Doesn't fit. Piece is ${describeShortfall(placement, unit)}`}
               </Cell>
             )}
           </dl>
@@ -247,10 +250,11 @@ function StatusChip({ placement: p, quantity, margin, allowed }: {
   margin: boolean
   allowed: boolean
 }) {
+  const unit = useUnit()
   const way = p.orientation === 90 ? 'turned 90°' : 'as entered'
   const good = p.holdsAll && allowed
   const text = !p.fits
-    ? `Doesn't fit ${way}: ${describeShortfall(p)}${margin ? ' after margin' : ''}`
+    ? `Doesn't fit ${way}: ${describeShortfall(p, unit)}${margin ? ' after margin' : ''}`
     : !p.holdsAll
       ? `Only ${p.capacity} of ${quantity} fit ${way}`
       : !allowed

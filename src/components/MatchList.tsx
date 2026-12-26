@@ -3,7 +3,9 @@ import { explainRejection } from '../domain/explain'
 import { canDraw } from '../domain/match'
 import type { MatchResult, PartRequest, Rejection } from '../domain/types'
 import { longestSide } from '../domain/layout'
-import { formatPercent, formatSize } from '../domain/units'
+import { formatSize } from '../domain/inches'
+import { formatPercent } from '../domain/units'
+import { useUnit } from '../lib/unit'
 import { MiniShape } from './MiniShape'
 
 const FIRST = 6
@@ -17,6 +19,7 @@ interface Props {
 
 export function MatchList({ result, request, selectedId, onSelect }: Props) {
   const { matches, rejections } = result
+  const unit = useUnit()
   const open = rejections.filter((r) => r.reason !== 'used')
   const used = rejections.filter((r) => r.reason === 'used')
   const spanUm = longestSide([...matches, ...open].map((x) => x.stock).concat())
@@ -46,7 +49,7 @@ export function MatchList({ result, request, selectedId, onSelect }: Props) {
                     <span className="mono">{match.stock.displayId}</span> in {match.stock.bin}
                   </span>
                   <span className="quiet">
-                    {formatSize(match.stock.widthUm, match.stock.heightUm)} mm,{' '}
+                    {formatSize(match.stock.widthUm, match.stock.heightUm, unit)} {unit},{' '}
                     {match.orientation === 90 ? 'turned 90°' : 'as entered'}
                   </span>
                 </span>
@@ -76,7 +79,7 @@ export function MatchList({ result, request, selectedId, onSelect }: Props) {
                     <span className="row-title">
                       <span className="mono">{rejection.stock.displayId}</span> in {rejection.stock.bin}
                     </span>
-                    <span className="quiet">{explainRejection(rejection, request)}</span>
+                    <span className="quiet">{explainRejection(rejection, request, unit)}</span>
                     {canDraw(rejection) && rejection.rotationWouldFit && (
                       <span className="unlock">{request.quantity > 1 ? 'All would fit if turned 90°.' : 'Would fit if turned 90°.'}</span>
                     )}
