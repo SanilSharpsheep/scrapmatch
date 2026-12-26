@@ -62,8 +62,48 @@ test('a sheet saved as 4.76 mm can be matched with a 3/16 part after a person ag
   await page.getByRole('button', { name: 'Use thickness of AL-001' }).click()
   await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
   await expect(heading(page)).toBeFocused()
+  // The changed thickness is not silent, and the note follows the unit.
+  const note = page.getByTestId('thickness-note')
+  await expect(note).toHaveText('Searched at 3/16 in (4.76 mm), the thickness of AL-001. You typed 3/16 in (4.763 mm), so pieces saved with that thickness are left out.')
+  await expect(page.getByRole('status').filter({ hasText: 'Best match' })).toContainText('Searched at 3/16 in (4.76 mm)')
   await units(page, 'mm').check()
   await expect(page.locator('#part-thickness')).toHaveValue('4.76')
+  await expect(note).toHaveText('Searched at 4.76 mm, the thickness of AL-001. You typed 4.763 mm, so pieces saved with that thickness are left out.')
+})
+
+test('the borrowed thickness note stays while it is true and goes when the person types a thickness', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page, { ...PLATE, thickness: '4.76' })
+  await addPiece(page, { ...PLATE, thickness: '4.763' })
+  await fillPart(page, { name: 'Bracket', material: 'Aluminum 6061-T6', thickness: '4.763', width: '50', height: '50', margin: '0' })
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  const note = page.getByTestId('thickness-note')
+  await expect(page.locator('.why')).toContainText('AL-002')
+  await expect(note).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Use thickness of AL-001' }).click()
+  await expect(page.locator('.why')).toContainText('AL-001')
+  await expect(note).toContainText('Searched at 4.76 mm, the thickness of AL-001.')
+  // Another page and another field do not make it less true, even when nothing fits.
+  await page.getByRole('link', { name: 'Inventory', exact: true }).click()
+  await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
+  await expect(note).toBeVisible()
+  await page.locator('#part-width').fill('5000')
+  await expect(note).toBeVisible()
+  await page.locator('#part-width').fill('50')
+
+  // Going back to the typed thickness needs no note.
+  await page.getByRole('button', { name: 'Use thickness of AL-002' }).click()
+  await expect(page.locator('.why')).toContainText('AL-002')
+  await expect(note).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Use thickness of AL-001' }).click()
+  await expect(note).toBeVisible()
+  await page.locator('#part-thickness').fill('4.7')
+  await expect(note).toHaveCount(0)
+  await page.locator('#part-thickness').fill('4.76')
+  await expect(page.locator('.why')).toContainText('AL-001')
+  await expect(note).toHaveCount(0)
 })
 
 test('a price saved in inches by version 1.3.0 is asked for again, not read ten times too high', async ({ page }) => {
