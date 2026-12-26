@@ -1,4 +1,4 @@
-import { formatM2, formatMm, MAX_LENGTH_UM, parseMm, type Parsed } from './units'
+import { formatM2, formatMm, MAX_LENGTH_UM, MAX_PRICE_CENTS, parseDecimal, parseMm, parsePrice, withoutDollar, type Parsed } from './units'
 
 /**
  * Inches, typed and shown. Everything is still stored in whole micrometers.
@@ -162,3 +162,46 @@ export const formatSmallArea = (um2: number, unit: Unit): string =>
 /** A whole rack, in m² or square feet. */
 export const formatLargeArea = (um2: number, unit: Unit): string =>
   unit === 'mm' ? `${formatM2(um2)} m²` : `${area(um2 / (12 * UM_PER_INCH) ** 2, 2)} ft²`
+
+/**
+ * Prices are saved per square meter, in whole cents. In inches people type them
+ * per square foot, which is exactly 0.09290304 m². Four decimals of a dollar per
+ * square foot are finer than a cent per square meter, so switching is exact.
+ */
+const FT2_PER_M2_TOP = 1_000_000
+const FT2_PER_M2_BOTTOM = 9_290_304
+const PRICE_DECIMALS = 4
+
+/** From hundredths of a cent per ft² to whole cents per m², half a cent up. */
+const toCentsPerM2 = (perFt2: number): number =>
+  Math.floor((2 * perFt2 * FT2_PER_M2_TOP + FT2_PER_M2_BOTTOM) / (2 * FT2_PER_M2_BOTTOM))
+
+/** Read a typed price. The answer is always whole cents per square meter, or undefined when blank. */
+export function parsePriceIn(text: string, unit: Unit): Parsed<number | undefined> {
+  if (unit === 'mm' || text.trim() === '') return parsePrice(text)
+  const parsed = parseDecimal(withoutDollar(text), PRICE_DECIMALS)
+  if (!parsed.ok) return parsed
+  // The same limit as $100,000 per m².
+  if (parsed.value > (MAX_PRICE_CENTS * FT2_PER_M2_BOTTOM) / FT2_PER_M2_TOP) return fail('Enter $9,290.30 per ft² or less.')
+  return { ok: true, value: toCentsPerM2(parsed.value) }
+}
+
+/** Text that reads back as exactly the same price. */
+export function priceText(centsPerM2: number, unit: Unit): string {
+  if (unit === 'mm') return (centsPerM2 / 100).toFixed(2)
+  const perFt2 = (centsPerM2 * FT2_PER_M2_BOTTOM) / FT2_PER_M2_TOP
+  let text = ''
+  for (let places = 2; places <= PRICE_DECIMALS; places++) {
+    const step = 10 ** (PRICE_DECIMALS - places)
+    const rounded = Math.round(perFt2 / step) * step
+    text = (rounded / 10 ** PRICE_DECIMALS).toFixed(places)
+    if (toCentsPerM2(rounded) === centsPerM2) break
+  }
+  return text
+}
+
+/** Rewrite a typed price for the other unit. Blank or unreadable text is left as it was. */
+export function convertPrice(text: string, from: Unit, to: Unit): string {
+  const parsed = parsePriceIn(text, from)
+  return parsed.ok && parsed.value !== undefined ? priceText(parsed.value, to) : text
+}

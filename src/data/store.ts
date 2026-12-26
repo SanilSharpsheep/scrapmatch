@@ -178,6 +178,8 @@ export class MemoryStore extends ObservableStore implements Store {
 
 interface SavedDraft {
   key: 'request-draft'
+  /** Version 1.3.0 saved none, and its prices were per square meter even in inches. */
+  price?: 'follows-unit'
   draft: RequestDraft
 }
 
@@ -376,14 +378,17 @@ export class PersonalStore extends ObservableStore implements Store {
   /** The half-typed form is a convenience, so failures here stay quiet. */
   async loadDraft(): Promise<RequestDraft | undefined> {
     try {
-      return (await this.#db.settings.get('request-draft'))?.draft
+      const saved = await this.#db.settings.get('request-draft')
+      if (!saved) return undefined
+      // Reading that old price as per square foot would make it ten times too high, so ask for it again.
+      return saved.draft.unit === 'in' && !saved.price ? { ...saved.draft, price: '' } : saved.draft
     } catch {
       return undefined
     }
   }
   async saveDraft(draft: RequestDraft): Promise<void> {
     try {
-      await this.#db.settings.put({ key: 'request-draft', draft })
+      await this.#db.settings.put({ key: 'request-draft', draft, price: 'follows-unit' })
     } catch {
       /* The inventory warning already covers broken storage. */
     }

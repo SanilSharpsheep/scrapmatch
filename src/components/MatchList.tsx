@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { explainRejection } from '../domain/explain'
-import { canDraw } from '../domain/match'
+import { canDraw, isNearThickness } from '../domain/match'
 import type { MatchResult, PartRequest, Rejection } from '../domain/types'
 import { longestSide } from '../domain/layout'
 import { formatSize } from '../domain/inches'
@@ -15,9 +15,11 @@ interface Props {
   request: PartRequest
   selectedId?: string
   onSelect: (stockId: string) => void
+  /** Search again with the thickness this piece was saved with. */
+  onThickness: (thicknessUm: number) => void
 }
 
-export function MatchList({ result, request, selectedId, onSelect }: Props) {
+export function MatchList({ result, request, selectedId, onSelect, onThickness }: Props) {
   const { matches, rejections } = result
   const unit = useUnit()
   const open = rejections.filter((r) => r.reason !== 'used')
@@ -83,7 +85,20 @@ export function MatchList({ result, request, selectedId, onSelect }: Props) {
                     {canDraw(rejection) && rejection.rotationWouldFit && (
                       <span className="unlock">{request.quantity > 1 ? 'All would fit if turned 90°.' : 'Would fit if turned 90°.'}</span>
                     )}
+                    {isNearThickness(rejection, request) && (
+                      <span className="unlock">Almost the same, so it may be the same sheet. It would fit. Measure it to be sure.</span>
+                    )}
                   </span>
+                  {isNearThickness(rejection, request) && (
+                    <button
+                      type="button"
+                      className="button small"
+                      aria-label={`Use thickness of ${rejection.stock.displayId}`}
+                      onClick={() => onThickness(rejection.stock.thicknessUm)}
+                    >
+                      Use thickness
+                    </button>
+                  )}
                   {canDraw(rejection) && <ShowButton rejection={rejection} onSelect={onSelect} active={rejection.stock.id === selectedId} />}
                 </li>
               )}

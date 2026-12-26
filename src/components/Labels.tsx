@@ -30,7 +30,8 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
         <h2 id="labels-title">Labels for the rack</h2>
         <p className="quiet">
           Each label shows the ID, size and location. Scanning its QR code shows the same details on any phone, with no
-          account. Print a new label if you change a piece.
+          account. Print a new label if you change a piece. Labels print in {unit === 'in' ? 'inches' : 'millimeters'}, like the
+          rest of the screen.
         </p>
         {local && (
           <p className="labels-local">

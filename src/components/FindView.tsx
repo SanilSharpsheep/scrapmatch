@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { explainMatch } from '../domain/explain'
-import type { Unit } from '../domain/inches'
+import { lengthText, type Unit } from '../domain/inches'
 import { areaOf, canDraw, defaultOrientation, findMatches, roomAcrossPieces } from '../domain/match'
-import { validateRequest, type RequestDraft } from '../domain/request'
+import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { prefersReducedMotion } from '../lib/hooks'
@@ -228,7 +228,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             />
           </section>
         )}
-        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} />}
+        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} onThickness={(um) => { change({ thickness: lengthText(um, unit, PART_ROUNDING.thickness) }); setFocusResult((n) => n + 1) }} />}
       </div>
     </div>
   )

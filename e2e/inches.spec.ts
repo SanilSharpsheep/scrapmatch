@@ -10,7 +10,7 @@ test('inches from start to finish: add, match, use, refresh, switch back', async
   await addPiece(page, INCH_PLATE)
 
   // 6 1/8 less 1/16 at each side is exactly 6, so this has to fit.
-  await fillPart(page, { name: 'Bracket', material: 'Aluminum 6061-T6', thickness: '.125', width: '6"', height: '3-1/2', margin: '1/16', price: '300' })
+  await fillPart(page, { name: 'Bracket', material: 'Aluminum 6061-T6', thickness: '.125', width: '6"', height: '3-1/2', margin: '1/16', price: '10' })
   await page.getByRole('button', { name: 'Find matches' }).click()
   await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
   await expect(page.locator('.why')).toHaveText('Keep the part as entered. It needs 6 × 3 1/2 in. AL-001 has 6 × 3 7/8 in inside the margin.')
@@ -18,8 +18,10 @@ test('inches from start to finish: add, match, use, refresh, switch back', async
   await expect(textVersion(page)).toContainText('The part as entered is 6 × 3 1/2 in')
   await expect(page.getByText('Dimensions in inches.')).toBeVisible()
   await expect(page.getByRole('region', { name: /Your rack with/ }).getByRole('button')).toHaveAccessibleName(/6 1\/8 × 4 inches/)
-  // Nothing on the page is still in millimeters. The price is, on purpose, and says so.
-  expect(await page.locator('main').innerText()).not.toMatch(/\bmm\b/)
+  // 6 x 3 1/2 inches is 21 of the 144 square inches in a square foot.
+  await expect(page.getByTestId('value')).toHaveText('$1.46')
+  // Nothing on the page is still metric.
+  expect(await page.locator('main').innerText()).not.toMatch(/\bmm\b|m²/)
 
   await page.getByRole('button', { name: 'Mark as used' }).click()
   await expect(page.getByRole('dialog')).toContainText('6 × 3 1/2 in, as entered')
@@ -39,11 +41,53 @@ test('inches from start to finish: add, match, use, refresh, switch back', async
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
   await expect(page.getByText('6 × 3/8 in')).toBeVisible()
   await expect(page.locator('.summary-strip')).toContainText('ft² of parts')
+  await expect(page.getByText('Labels print in inches')).toBeVisible()
 
   await units(page, 'mm').check()
   await expect(page.getByText('155.575 × 101.6 mm')).toBeVisible()
   await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
   await expect(page.getByLabel('Width')).toHaveValue('152.4')
+  await expect(page.locator('#part-price')).toHaveValue('107.64')
+})
+
+test('a sheet saved as 4.76 mm can be matched with a 3/16 part after a person agrees', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page, { ...PLATE, thickness: '4.76' })
+  await units(page, 'in').check()
+  await fillPart(page, { name: 'Bracket', material: 'Aluminum 6061-T6', thickness: '3/16', width: '3', height: '3', margin: '0' })
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  await expect(page.getByRole('heading', { name: 'No piece fits this part' })).toBeVisible()
+  await expect(page.getByText('Wrong thickness. This is 3/16 in (4.76 mm). The part needs exactly 3/16 in (4.763 mm).')).toBeVisible()
+  await expect(page.getByText('Almost the same, so it may be the same sheet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Use thickness of AL-001' }).click()
+  await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
+  await expect(heading(page)).toBeFocused()
+  await units(page, 'mm').check()
+  await expect(page.locator('#part-thickness')).toHaveValue('4.76')
+})
+
+test('a price saved in inches by version 1.3.0 is asked for again, not read ten times too high', async ({ page }) => {
+  await page.goto('/')
+  await units(page, 'in').check()
+  await fillPart(page, { name: 'Bracket', price: '300' })
+  await page.waitForTimeout(600)
+  await page.reload()
+  await expect(page.locator('#part-price')).toHaveValue('300')
+  // Take away the mark that 1.3.0 did not write.
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const open = indexedDB.open('scrapmatch')
+    open.onsuccess = () => {
+      const tx = open.result.transaction('settings', 'readwrite')
+      const settings = tx.objectStore('settings')
+      const get = settings.get('request-draft')
+      get.onsuccess = () => { delete get.result.price; settings.put(get.result) }
+      tx.oncomplete = () => { open.result.close(); done() }
+      tx.onerror = () => fail(tx.error)
+    }
+  }))
+  await page.reload()
+  await expect(page.getByLabel('Part name')).toHaveValue('Bracket')
+  await expect(page.locator('#part-price')).toHaveValue('')
 })
 
 test('switching units never changes the part, and saving an untouched piece never changes its size', async ({ page }) => {
@@ -65,6 +109,8 @@ test('switching units never changes the part, and saving an untouched piece neve
   await expect(heading(page)).toHaveText('Check B2 first')
   await expect(page.getByTestId('utilization')).toHaveText('72%')
   await expect(page.getByTestId('value')).toHaveText('$4.32')
+  await expect(page.locator('#part-price')).toHaveValue('27.871')
+  await expect(page.getByLabel('Sample price (optional)')).toBeVisible()
   await expect(page.locator('#part-thickness')).toHaveValue('1/8')
   await page.getByRole('button', { name: 'Show AL-033 in the drawing' }).click()
   await expect(page.getByTestId('edge-detail')).toContainText('0.039 in over')
