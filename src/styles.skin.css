@@ -77,6 +77,27 @@ code {
 .top .button:hover {
   background: var(--steel-2);
 }
+/* Name, units and Add piece share one row on a phone, so each gives a little.
+   The button shows "Add". Its full name is still read aloud. */
+@media (max-width: 450px) {
+  .top .brand {
+    gap: 6px;
+    font-size: 20px;
+    letter-spacing: 0.02em;
+  }
+  .top .add {
+    padding: 8px;
+    gap: 4px;
+  }
+  .top .add-more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .top a:focus-visible,
 .top button:focus-visible {
   outline-color: #fff;

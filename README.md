@@ -20,6 +20,18 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.3
+
+You can now work in inches. The **mm / in** switch is at the top of every page, and this browser remembers your choice.
+
+- Type 3.5, 3 1/2, 3-1/2, 1/2, ½ or 3 1/2". A fraction needs a space or dash after the whole number. "31/2" is refused with a hint, because it could be read as 15 1/2.
+- Sizes that are a neat fraction show as one, down to 1/64. Others show as a decimal, so a 100 mm piece is 3.937 in.
+- Switching rewrites what is in the form, so the part stays exactly the same size.
+- Shared files and QR labels always hold millimeters, so teammates can each use the unit they like.
+- The material price is still per square meter. $1 per square foot is $10.76 per m².
+
+The matching rules did not change.
+
 ## What changed in 1.1
 
 Version 1.2.1 fixes problems found in a review of 1.2.0: the bundled fonts now load when the app is opened with the Start file, long bin names and IDs stay readable on the rack, and pieces stand on their shelf. Version 1.2.0 is a visual redesign (the shop-rack look, materials drawn as they look in real life, and a Rack view of every piece to one scale). The matching rules did not change. Version 1.1.1 had two fixes from a review of 1.1, described at the end of this list.
@@ -120,6 +132,8 @@ It assumes the paper and the piece lie in the same flat plane. In a test with a 
 
 Computers store most decimals approximately, so `0.1 + 0.2` is not exactly `0.3`. ScrapMatch stores micrometers: 3.175 mm becomes 3175. Whole numbers compare exactly, so a 189.999 mm piece is correctly refused when 190 mm is needed.
 
+One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a whole number. A size like that is rounded once, when you type it: piece sizes up, part sizes, margins and gaps down, and thickness to the nearest. Rounding everything to the nearest would refuse parts that fit exactly. A 6 inch part on a 6 1/8 inch piece with a 1/16 inch margin would come out 1 micrometer too big. Each number moves by less than 1 micrometer, which no ruler can show. The app still warns when a fit has less than 2 mm to spare.
+
 ## Where your data lives
 
 - Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
@@ -135,7 +149,7 @@ Computers store most decimals approximately, so `0.1 + 0.2` is not exactly `0.3`
 
 - One part size at a time and one rectangular clear area per piece. No odd shapes, and no mixing different parts on one sheet.
 - Parts sit square to the edges. No 45° placement.
-- Millimeters only. ⅛ inch is 3.175 mm.
+- Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches, and prices are only per square meter.
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
 - The margin is only empty space. It does not know about your cutter, clamps or tabs.
 - After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
@@ -176,6 +190,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Windows results for 1.3.0
+
+December 26, 2026. Windows 11, Node 26.13.0 and Google Chrome 159. Lint and TypeScript passed. All 222 unit tests passed, 61 of them new for inches. All 41 browser journeys passed in development and again against the built app. Eight are new and run in inches, at four screen sizes from 320 to 1440 px wide. The axe-core scans were not repeated for this version. Not tested: real phones, Safari, Firefox, screen readers, printers.
 
 ### Windows results for 1.2.1
 

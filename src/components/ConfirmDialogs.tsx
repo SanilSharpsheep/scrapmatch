@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { StoreProblem } from '../data/rules'
 import { materialLabel } from '../domain/materials'
 import type { Match, PartRequest, Reuse, Stock } from '../domain/types'
-import { formatMm, formatSize, formatUsd } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { formatUsd } from '../domain/units'
+import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
 import { Dialog } from './Dialog'
 
@@ -33,6 +35,7 @@ export function UseDialog({ match, request, onConfirm, onClose }: {
   onClose: () => void
 }) {
   const { stock, placement } = match
+  const unit = useUnit()
   const { run, busy, problem } = useOnce(onConfirm)
   const value = estimateValueCents(request)
   return (
@@ -48,14 +51,14 @@ export function UseDialog({ match, request, onConfirm, onClose }: {
         <div>
           <dt>Placement</dt>
           <dd>
-            <span className="mono">{formatSize(placement.partWidthUm, placement.partHeightUm)}</span> mm,{' '}
+            <span className="mono">{formatSize(placement.partWidthUm, placement.partHeightUm, unit)}</span> {unit},{' '}
             {match.orientation === 90 ? 'turned 90°' : 'as entered'}
           </dd>
         </div>
         <div>
           <dt>Piece</dt>
           <dd>
-            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatMm(stock.thicknessUm)} mm
+            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatLength(stock.thicknessUm, unit)} {unit}
           </dd>
         </div>
         <div>
@@ -99,11 +102,12 @@ export function UseDialog({ match, request, onConfirm, onClose }: {
 }
 
 export function DeleteDialog({ stock, onConfirm, onClose }: { stock: Stock; onConfirm: () => Promise<void>; onClose: () => void }) {
+  const unit = useUnit()
   const { run, busy, problem } = useOnce(onConfirm)
   return (
     <Dialog title={`Delete ${stock.displayId}?`} onClose={onClose}>
       <p>
-        This removes the {formatSize(stock.widthUm, stock.heightUm)} mm piece in {stock.bin}
+        This removes the {formatSize(stock.widthUm, stock.heightUm, unit)} {unit} piece in {stock.bin}
         {stock.photo ? ' and its photo' : ''}. It cannot be undone.
       </p>
       {problem && (

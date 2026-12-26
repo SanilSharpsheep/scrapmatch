@@ -2,7 +2,8 @@ import { Plus } from 'lucide-react'
 import type { StockState } from './scanned'
 import { materialLabel } from '../domain/materials'
 import type { LabelDetails } from '../domain/label'
-import { formatMm, formatSize } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { useUnit } from '../lib/unit'
 import { MiniShape } from './MiniShape'
 import { Photo } from './Photo'
 
@@ -14,6 +15,7 @@ export function ScannedPiece({ details, here, onAdd }: {
   here: StockState
   onAdd: () => void
 }) {
+  const unit = useUnit()
   if (!details) {
     return (
       <div className="page scanned">
@@ -45,10 +47,10 @@ export function ScannedPiece({ details, here, onAdd }: {
             {shown.displayId}
           </h1>
           <p className="scanned-size">
-            <span className="mono">{formatSize(shown.widthUm, shown.heightUm)}</span> mm clear area
+            <span className="mono">{formatSize(shown.widthUm, shown.heightUm, unit)}</span> {unit} clear area
           </p>
           <p>
-            {materialLabel(shown.materialKey)}, {formatMm(shown.thicknessUm)} mm thick
+            {materialLabel(shown.materialKey)}, {formatLength(shown.thicknessUm, unit)} {unit} thick
           </p>
           <p>Belongs in {shown.bin}</p>
           {shown.sizeFrom && <p className="unlock-warn">Size estimated from a photo</p>}

@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { labelHash, onlyThisComputer } from '../domain/label'
 import { materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
-import { formatMm, formatSize } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { useUnit } from '../lib/unit'
 
 /** Prints one label per piece, two across on Letter or A4 paper. */
 export function LabelsPanel({ stock }: { stock: Stock[] }) {
   const [printing, setPrinting] = useState(false)
+  const unit = useUnit()
   const base = window.location.href.split('#')[0]
   const sorted = [...stock].sort((a, b) => a.displayId.localeCompare(b.displayId, 'en', { numeric: true }))
   const local = onlyThisComputer(window.location.hostname)
@@ -47,9 +49,9 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
               <QrCode text={`${base}#${labelHash(s)}`} />
               <div>
                 <p className={`label-id ${s.displayId.length > 9 ? 'label-id-long' : ''}`}>{s.displayId}</p>
-                <p className="label-size">{s.sizeFrom && 'About '}{formatSize(s.widthUm, s.heightUm)} mm</p>
+                <p className="label-size">{s.sizeFrom && 'About '}{formatSize(s.widthUm, s.heightUm, unit)} {unit}</p>
                 <p>{materialLabel(s.materialKey)}</p>
-                <p>{formatMm(s.thicknessUm)} mm thick</p>
+                <p>{formatLength(s.thicknessUm, unit)} {unit} thick</p>
                 <p>{s.bin}</p>
               </div>
             </div>

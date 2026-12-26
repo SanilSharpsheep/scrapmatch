@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { focusFirstError } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { MAX_NAME_LENGTH, needsGap, type Errors, type RequestDraft } from '../domain/request'
 import { MaterialField, RotationSwitch, TextField } from './Field'
 
@@ -16,7 +17,8 @@ interface Props {
 
 export function RequestForm({ heading, draft, errors, priceLabel, onChange, onSubmit }: Props) {
   const form = useRef<HTMLFormElement>(null)
-  const field = (name: Exclude<keyof RequestDraft, 'allowRotation'>) => ({
+  const unit = useUnit()
+  const field = (name: Exclude<keyof RequestDraft, 'allowRotation' | 'unit'>) => ({
     id: `part-${name}`,
     value: draft[name],
     error: errors[name],
@@ -37,20 +39,20 @@ export function RequestForm({ heading, draft, errors, priceLabel, onChange, onSu
       <div className="form-grid">
         <TextField {...field('partName')} label="Part name" className="span-all" maxLength={MAX_NAME_LENGTH} />
         <MaterialField {...field('materialKey')} label="Material" className="span-2" />
-        <TextField {...field('thickness')} label="Thickness" unit="mm" numeric hint="⅛ inch is 3.175" />
+        <TextField {...field('thickness')} label="Thickness" unit={unit} numeric hint={unit === 'in' ? 'Like 1/8 or 0.125' : '⅛ inch is 3.175'} />
         <TextField {...field('quantity')} label="How many" numeric hint="Identical parts" />
-        <TextField {...field('width')} label="Width ↔" unit="mm" numeric />
-        <TextField {...field('height')} label="Height ↕" unit="mm" numeric />
+        <TextField {...field('width')} label="Width ↔" unit={unit} numeric />
+        <TextField {...field('height')} label="Height ↕" unit={unit} numeric />
         {needsGap(draft) ? (
           <>
-            <TextField {...field('margin')} label="Edge margin" unit="mm" numeric hint="Kept at every edge" />
-            <TextField {...field('gap')} label="Gap between" unit="mm" numeric hint="From part to part" />
+            <TextField {...field('margin')} label="Edge margin" unit={unit} numeric hint="Kept at every edge" />
+            <TextField {...field('gap')} label="Gap between" unit={unit} numeric hint="From part to part" />
           </>
         ) : (
           <TextField
             {...field('margin')}
             label="Edge margin per side"
-            unit="mm"
+            unit={unit}
             numeric
             className="span-2 short"
             hint="Empty space kept at every edge"
@@ -59,7 +61,7 @@ export function RequestForm({ heading, draft, errors, priceLabel, onChange, onSu
         <div className="span-2 switch-row">
           <RotationSwitch id="part-rotation" checked={draft.allowRotation} onChange={(allowRotation) => onChange({ allowRotation })} />
         </div>
-        <TextField {...field('price')} label={priceLabel} unit="USD / m²" numeric required={false} className="span-2" />
+        <TextField {...field('price')} label={priceLabel} unit="USD / m²" numeric required={false} className="span-2" hint={unit === 'in' && '$1 per square foot is $10.76 per m²'} />
       </div>
       <button type="submit" className="button primary full">
         <Search size={18} aria-hidden="true" /> Find matches

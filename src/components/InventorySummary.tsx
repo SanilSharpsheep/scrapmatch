@@ -1,4 +1,6 @@
-import { formatM2, formatUsd } from '../domain/units'
+import { formatLargeArea } from '../domain/inches'
+import { formatUsd } from '../domain/units'
+import { useUnit } from '../lib/unit'
 import { areaOf } from '../domain/match'
 import type { Reuse, Stock } from '../domain/types'
 import { totalReuse } from '../domain/value'
@@ -7,6 +9,7 @@ import { totalReuse } from '../domain/value'
 export function InventorySummary({ stock, history, sample }: { stock: Stock[]; history: Reuse[]; sample: boolean }) {
   const available = stock.filter((s) => s.status === 'available')
   const totals = totalReuse(history)
+  const unit = useUnit()
   return (
     <dl className="panel summary-strip" aria-label={sample ? 'Sample summary' : 'Summary'}>
       <div>
@@ -14,14 +17,14 @@ export function InventorySummary({ stock, history, sample }: { stock: Stock[]; h
         <dd>
           {available.length} {available.length === 1 ? 'piece' : 'pieces'}
         </dd>
-        <dd className="quiet">{formatM2(available.reduce((sum, s) => sum + areaOf(s), 0))} m² of clear area</dd>
+        <dd className="quiet">{formatLargeArea(available.reduce((sum, s) => sum + areaOf(s), 0), unit)} of clear area</dd>
       </div>
       <div>
         <dt>Reused so far</dt>
         <dd>
           {totals.count} {totals.count === 1 ? 'piece' : 'pieces'}
         </dd>
-        <dd className="quiet">{formatM2(totals.areaUm2)} m² of parts</dd>
+        <dd className="quiet">{formatLargeArea(totals.areaUm2, unit)} of parts</dd>
       </div>
       <div>
         <dt>Estimated value of those parts</dt>

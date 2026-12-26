@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { longestSide } from '../domain/layout'
 import { MATERIALS, materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
-import { formatMm, formatSize } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { useUnit } from '../lib/unit'
 import { Rack } from './Rack'
 import { MiniShape } from './MiniShape'
 import { Photo } from './Photo'
@@ -22,6 +23,7 @@ interface Props {
 
 export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, onSample, movePanel }: Props) {
   const [search, setSearch] = useState('')
+  const unit = useUnit()
   const [material, setMaterial] = useState('')
   const [view, setView] = useState<'list' | 'rack'>('list')
   const query = search.trim().toLowerCase()
@@ -140,10 +142,10 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                   </div>
                   <p className="stock-material">
                     {materialLabel(s.materialKey)}
-                    <span className="quiet">{formatMm(s.thicknessUm)} mm thick</span>
+                    <span className="quiet">{formatLength(s.thicknessUm, unit)} {unit} thick</span>
                   </p>
                   <p className="stock-size">
-                    <span className="mono">{formatSize(s.widthUm, s.heightUm)} mm</span>
+                    <span className="mono">{formatSize(s.widthUm, s.heightUm, unit)} {unit}</span>
                     <span className={s.sizeFrom ? 'unlock-warn' : 'quiet'}>{s.sizeFrom ? 'estimated from a photo' : 'width × height'}</span>
                   </p>
                   <p className="stock-status">

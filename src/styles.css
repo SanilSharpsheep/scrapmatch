@@ -162,6 +162,41 @@ a {
   font-weight: 600;
 }
 
+.unit-switch {
+  display: inline-flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid #8b949b;
+  border-radius: 2px;
+}
+.unit-switch label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 41px;
+  padding: 0 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.unit-switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.unit-switch label:has(input:checked) {
+  background: #f4f1ea;
+  color: var(--ink);
+}
+.unit-switch label:has(input:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 .mode-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1654,12 +1689,25 @@ main {
   }
 }
 
-@media (max-width: 680px) {
+/* The header holds four things. Squeeze them first, then give the pages their own row. */
+@media (max-width: 900px) {
+  .top {
+    gap: 8px;
+  }
+  .top nav a {
+    padding: 0 8px;
+  }
+  .unit-switch label {
+    min-width: 36px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 767px) {
   .top {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0 8px;
-    padding: 8px 16px 0;
+    padding-bottom: 0;
   }
   .top nav {
     order: 3;
@@ -1671,6 +1719,14 @@ main {
     flex: 1 1 auto;
     justify-content: center;
     padding: 0 6px;
+  }
+  .unit-switch {
+    margin-left: auto;
+  }
+}
+@media (max-width: 680px) {
+  .top {
+    padding: 8px 16px 0;
   }
   .mode-bar {
     padding: 8px 16px;
@@ -1865,6 +1921,11 @@ main {
   .meter span,
   .swatch {
     forced-color-adjust: none;
+  }
+  .unit-switch label:has(input:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
   .row-match:has(input:checked),
   .segment input:checked + .segment-body {

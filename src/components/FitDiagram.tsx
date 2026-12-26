@@ -3,8 +3,9 @@ import { layoutDrawing, type Box, type DrawingLayout, type PartBox } from '../do
 import { describePlacement } from '../domain/explain'
 import { materialLabel } from '../domain/materials'
 import type { Orientation, PartRequest, Placement, Stock } from '../domain/types'
-import { formatMm, formatSize } from '../domain/units'
+import { formatLength, formatShortfall, formatSize } from '../domain/inches'
 import { useElementSize } from '../lib/hooks'
+import { useUnit } from '../lib/unit'
 import { materialPatternId } from '../lib/materialTone'
 
 interface Props {
@@ -18,7 +19,8 @@ interface Props {
 
 export function FitDiagram({ stock, request, shown, comparing, turning }: Props) {
   const [ref, size] = useElementSize<HTMLDivElement>()
-  const layout = size && layoutDrawing(stock, request, size, { shown, comparing })
+  const unit = useUnit()
+  const layout = size && layoutDrawing(stock, request, size, { shown, comparing, unit })
   const placement = layout?.parts[shown]?.placement
   const tiny = placement && layout && smallOverhang(placement, layout.scale)
 
@@ -38,7 +40,8 @@ export function FitDiagram({ stock, request, shown, comparing, turning }: Props)
 /** The same drawing at a fixed size, for paper. */
 export function PrintDrawing({ stock, request, shown }: Pick<Props, 'stock' | 'request' | 'shown'>) {
   const size = { width: 620, height: 420 }
-  const layout = layoutDrawing(stock, request, size, { shown, comparing: false })
+  const unit = useUnit()
+  const layout = layoutDrawing(stock, request, size, { shown, comparing: false, unit })
   return <Drawing {...{ stock, request, shown, layout, ...size }} turning={false} />
 }
 
@@ -52,10 +55,11 @@ function Drawing({
   height,
 }: Omit<Props, 'comparing'> & { layout: DrawingLayout; width: number; height: number }) {
   const id = useId()
+  const unit = useUnit()
   const url = (name: string) => `url(#${id}${name})`
   const grid = layout.gridMm * layout.scale
   const current = layout.parts[shown]?.placement
-  const stockSize = formatSize(stock.widthUm, stock.heightUm)
+  const stockSize = formatSize(stock.widthUm, stock.heightUm, unit)
 
   return (
     <svg
@@ -70,7 +74,7 @@ function Drawing({
     >
       <title id={`${id}title`}>{`${request.partName} on ${stock.displayId}`}</title>
       <desc id={`${id}desc`}>
-        {`${stock.displayId} in ${stock.bin}, ${materialLabel(stock.materialKey)}, ${stockSize} mm. ${current ? describePlacement(current, request) : ''}`}
+        {`${stock.displayId} in ${stock.bin}, ${materialLabel(stock.materialKey)}, ${stockSize} ${unit}. ${current ? describePlacement(current, request, unit) : ''}`}
       </desc>
       <defs>
         <pattern id={`${id}grid`} width={grid} height={grid} patternUnits="userSpaceOnUse" x={layout.stock.x} y={layout.stock.y}>
@@ -91,8 +95,8 @@ function Drawing({
         <rect {...rect(layout.stock)} fill={`url(#${materialPatternId(stock.materialKey)})`} />
         <rect {...rect(layout.stock)} className="d-stock-edge" />
         {request.marginUm > 0 && <rect {...rect(layout.usable)} className="d-margin" />}
-        <DimensionX box={layout.stock} edge={layout.bounds.y} side="above" label={formatMm(stock.widthUm)} tone="stock" />
-        <DimensionY box={layout.stock} edge={layout.bounds.x} side="left" label={formatMm(stock.heightUm)} tone="stock" />
+        <DimensionX box={layout.stock} edge={layout.bounds.y} side="above" label={formatLength(stock.widthUm, unit)} tone="stock" />
+        <DimensionY box={layout.stock} edge={layout.bounds.x} side="left" label={formatLength(stock.heightUm, unit)} tone="stock" />
       </g>
 
       {([0, 90] as const).map((orientation) => {
@@ -136,6 +140,7 @@ function PartLayer({
 }) {
   const { box, cells, placement: p } = part
   const many = cells.length > 1
+  const unit = useUnit()
   const { usable, stock } = layout
   const tone = p.fits ? 'part' : 'misfit'
   const usableRight = usable.x + usable.w
@@ -143,6 +148,8 @@ function PartLayer({
   const overW = Math.max(0, p.shortWidthUm / 1000) * layout.scale
   const overH = Math.max(0, p.shortHeightUm / 1000) * layout.scale
   const inner = { w: p.fits ? box.w : box.w - overW, h: p.fits ? box.h : box.h - overH }
+  const overWText = `${formatShortfall(p.shortWidthUm, unit)} over`
+  const overHText = `${formatShortfall(p.shortHeightUm, unit)} over`
   const lines = turning || many ? [] : wrapName(name, inner.w - 16, inner.h - 12)
   // Dimensions sit just outside whichever sticks out further, the piece or the part.
   const right = Math.max(stock.x + stock.w, box.x + box.w)
@@ -177,14 +184,14 @@ function PartLayer({
           {line}
         </text>
       ))}
-      {overW > 84 && box.h > 26 && (
-        <OverLabel x={usableRight + overW / 2} y={box.y + box.h / 2} text={`${formatMm(p.shortWidthUm)} over`} />
+      {overW > Math.max(84, unit === 'in' ? overWText.length * 9.7 + 12 : 0) && box.h > 26 && (
+        <OverLabel x={usableRight + overW / 2} y={box.y + box.h / 2} text={overWText} />
       )}
-      {overH > 30 && box.w - overW > 90 && (
-        <OverLabel x={box.x + (box.w - overW) / 2} y={usableBottom + overH / 2} text={`${formatMm(p.shortHeightUm)} over`} />
+      {overH > 30 && box.w - overW > Math.max(90, unit === 'in' ? overHText.length * 9.7 + 12 : 0) && (
+        <OverLabel x={box.x + (box.w - overW) / 2} y={usableBottom + overH / 2} text={overHText} />
       )}
-      <DimensionX box={cells.findLast((c) => c.x === cells[0].x) ?? box} edge={bottom} side="below" label={formatMm(p.partWidthUm)} tone={tone} />
-      <DimensionY box={cells.findLast((c) => c.y === cells[0].y) ?? box} edge={right} side="right" label={formatMm(p.partHeightUm)} tone={tone} />
+      <DimensionX box={cells.findLast((c) => c.x === cells[0].x) ?? box} edge={bottom} side="below" label={formatLength(p.partWidthUm, unit)} tone={tone} />
+      <DimensionY box={cells.findLast((c) => c.y === cells[0].y) ?? box} edge={right} side="right" label={formatLength(p.partHeightUm, unit)} tone={tone} />
     </g>
   )
 }
@@ -302,6 +309,7 @@ function smallOverhang(p: Placement, scale: number): { axis: 'width' | 'height';
 function EdgeDetail({ overUm, marginUm, axis, scale }: { overUm: number; marginUm: number; axis: 'width' | 'height'; scale: number }) {
   const id = useId()
   const [limit, over, size] = [46, 26, 112]
+  const unit = useUnit()
   const zoom = over / (overUm / 1000)
   const stockEdge = limit + (marginUm / 1000) * zoom
   return (
@@ -333,7 +341,7 @@ function EdgeDetail({ overUm, marginUm, axis, scale }: { overUm: number; marginU
         <circle cx={size / 2} cy={size / 2} r={size / 2 - 2} className="d-lens" />
       </svg>
       <figcaption>
-        <strong>{formatMm(overUm)} mm over</strong>
+        <strong>{formatShortfall(overUm, unit)} {unit} over</strong>
         <span>Edge enlarged about {Math.round(zoom / scale).toLocaleString('en-US')}×</span>
       </figcaption>
     </figure>
@@ -341,6 +349,7 @@ function EdgeDetail({ overUm, marginUm, axis, scale }: { overUm: number; marginU
 }
 
 function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boolean; gridMm?: number }) {
+  const unit = useUnit()
   return (
     <ul className="legend" aria-label="Drawing key">
       <li>
@@ -348,7 +357,7 @@ function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boo
       </li>
       {request.marginUm > 0 && (
         <li>
-          <span className="swatch swatch-margin" /> {formatMm(request.marginUm)} mm edge margin
+          <span className="swatch swatch-margin" /> {formatLength(request.marginUm, unit)} {unit} edge margin
         </li>
       )}
       {misfit ? (
@@ -357,11 +366,11 @@ function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boo
         </li>
       ) : (
         <li>
-          <span className="swatch swatch-part" /> {request.quantity > 1 ? `Parts, ${formatMm(request.gapUm)} mm apart` : 'Part'}
+          <span className="swatch swatch-part" /> {request.quantity > 1 ? `Parts, ${formatLength(request.gapUm, unit)} ${unit} apart` : 'Part'}
         </li>
       )}
       <li className="legend-note">
-        Dimensions in mm. Scaled to fit{gridMm !== undefined && `, grid squares are ${gridMm} mm`}.
+        Dimensions in {unit === 'in' ? 'inches' : 'mm'}. Scaled to fit{gridMm !== undefined && `, grid squares are ${unit === 'in' ? formatLength(gridMm * 1000, unit) : gridMm} ${unit}`}.
       </li>
     </ul>
   )
