@@ -42,6 +42,8 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | December 18 code review, fixes, team review dialog, photo controls, regression tests, Windows build and documentation updates | ChatGPT with Codex (OpenAI), using selected review guides from [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [gstack](https://github.com/garrytan/gstack) |
 | December 18 review of 1.1: fixed a corner landing off where its handle was dropped, kept the Start file from serving an out-of-date build, reran all tests and accessibility scans | Claude |
 | December 24 review of 1.2.0: fonts missing from the Start file, long names on the rack, colors, unused buttons, font licenses, new tests | Claude |
+| December 26, versions 1.3 and 1.4: inches, price per square foot, the hint for almost equal thickness, new tests | Claude |
+| Review of the two pull requests for 1.3 and 1.4. It suggested the price per square foot, the thickness hint and the note about label units | [Prelint](https://prelint.com), an AI review tool |
 | Screen recordings and the silent captioned video | Claude, recorded from the app with a scripted mouse pointer |
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
