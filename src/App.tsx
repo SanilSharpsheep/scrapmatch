@@ -234,7 +234,7 @@ export function App() {
             setFinder={sample ? setExampleFinder : setOwnFinder}
             inventory={data.stock}
             sample={sample !== null}
-            samplePrice={SAMPLE_REQUEST.price}
+            samplePrice={convertDraft(SAMPLE_REQUEST, unit).price}
             onAdd={() => !broken && setDialog({ kind: 'edit' })}
             onSample={openSample}
             onUse={(match, request) => setDialog({ kind: 'use', match, request })}

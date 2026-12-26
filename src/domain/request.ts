@@ -1,7 +1,7 @@
-import { convertText, parseLength, type Rounding, type Unit } from './inches'
+import { convertPrice, convertText, parseLength, parsePriceIn, type Rounding, type Unit } from './inches'
 import { isMaterialKey } from './materials'
 import type { MaterialKey, PartRequest, StockInput } from './types'
-import { parsePrice, parseQuantity, type Parsed } from './units'
+import { parseQuantity, type Parsed } from './units'
 
 /** Exactly what is in the form boxes, as text. Kept even while it is invalid. */
 export interface RequestDraft {
@@ -16,7 +16,7 @@ export interface RequestDraft {
   gap: string
   allowRotation: boolean
   price: string
-  /** What the lengths above were typed in. Drafts saved before inches existed have none, which means mm. */
+  /** What the lengths and the price above were typed in. Inches go with a price per square foot. Drafts saved before inches existed have none, which means mm. */
   unit?: Unit
 }
 
@@ -56,6 +56,7 @@ export function convertDraft(draft: RequestDraft, to: Unit): RequestDraft {
   const from = unitOf(draft)
   const next: RequestDraft = { ...draft, unit: to }
   if (from === to) return next
+  next.price = convertPrice(draft.price, from, to)
   for (const field of Object.keys(PART_ROUNDING) as (keyof typeof PART_ROUNDING)[]) {
     next[field] = convertText(draft[field], from, to, PART_ROUNDING[field])
   }
@@ -114,7 +115,7 @@ export function validateRequest(draft: RequestDraft): Validated<PartRequest, Req
   const heightUm = length('height')
   const gapUm = needsGap(draft) ? length('gap', true) : 0
   const marginUm = length('margin', true)
-  const priceCentsPerM2 = c.read('price', parsePrice(draft.price))
+  const priceCentsPerM2 = c.read('price', parsePriceIn(draft.price, unitOf(draft)))
   if (Object.keys(c.errors).length > 0) return { ok: false, errors: c.errors }
   return {
     ok: true,

@@ -4,12 +4,12 @@ import { SAMPLE_REQUEST, sampleInventory } from '../src/data/sample'
 import { writeList } from '../src/data/transfer'
 import { explainRejection, explainTight } from '../src/domain/explain'
 import {
-  convertText, formatDifferent, formatEstimate, formatLargeArea, formatLength, formatShortfall, formatSize, formatSmallArea,
-  lengthText, parseLength, type Rounding, type Unit,
+  convertPrice, convertText, formatDifferent, formatEstimate, formatLargeArea, formatLength, formatShortfall, formatSize, formatSmallArea,
+  lengthText, parseLength, parsePriceIn, priceText, type Rounding, type Unit,
 } from '../src/domain/inches'
 import { labelHash, readLabelHash } from '../src/domain/label'
 import { gridSizeInches, layoutDrawing } from '../src/domain/layout'
-import { checkPiece, findMatches } from '../src/domain/match'
+import { checkPiece, findMatches, isNearThickness } from '../src/domain/match'
 import { convertDraft, EMPTY_REQUEST, isBlank, STOCK_ROUNDING, validateRequest, validateStock, type RequestDraft } from '../src/domain/request'
 import type { Match, PartRequest, Rejection, Stock } from '../src/domain/types'
 import { estimateValueCents } from '../src/domain/value'
@@ -204,8 +204,8 @@ describe('matching parts typed in inches', () => {
   })
 
   it('works out a value for sixteenths', () => {
-    // 1 1/16 x 1 1/16 inch is about 0.000728 m². At $300 that is 22 cents.
-    expect(estimateValueCents(part({ width: '1 1/16', height: '1 1/16', price: '300' }))).toBe(22)
+    // 1 1/16 x 1 1/16 inch is about 0.00784 ft². At $30 per square foot that is 24 cents.
+    expect(estimateValueCents(part({ width: '1 1/16', height: '1 1/16', price: '30' }))).toBe(24)
   })
 
   it('gives the sample the same answers in either unit', () => {
@@ -216,6 +216,66 @@ describe('matching parts typed in inches', () => {
       }
       expect(answer('in')).toEqual(answer('mm'))
     }
+  })
+})
+
+describe('prices per square foot', () => {
+  const price = (text: string, unit: Unit = 'in') => {
+    const p = parsePriceIn(text, unit)
+    return p.ok ? p.value : p.error
+  }
+
+  it('values one square foot at exactly the typed price', () => {
+    for (const [typed, cents] of [['5', 500], ['5.00', 500], ['$12.49', 1249], ['0.01', 1], ['0', 0]] as const) {
+      expect(estimateValueCents(part({ width: '12', height: '12', price: typed }))).toBe(cents)
+    }
+    expect(price('1')).toBe(1076)
+    expect(price('1', 'mm')).toBe(100)
+    expect(price('')).toBeUndefined()
+  })
+
+  it('checks the format and the same upper limit', () => {
+    expect(price('9290.304')).toBe(10_000_000)
+    expect(price('9290.31')).toMatch(/9,290.30 per ft²/)
+    expect(price('9'.repeat(40))).toMatch(/9,290.30 per ft²/)
+    expect(price('1.00001')).toMatch(/4 decimal/)
+    expect(price('-1')).toMatch(/not negative/)
+  })
+
+  it('never changes a price when the unit is switched', () => {
+    const wrong: unknown[] = []
+    for (let cents = 0; cents <= 10_000_000; cents += cents < 20_000 ? 1 : 997) {
+      if (price(priceText(cents, 'in')) !== cents) wrong.push([cents, priceText(cents, 'in')])
+    }
+    expect(wrong).toEqual([])
+    expect(convertPrice('300.00', 'mm', 'in')).toBe('27.871')
+    expect(convertPrice('27.871', 'in', 'mm')).toBe('300.00')
+    expect(convertPrice(convertPrice('4.99', 'in', 'mm'), 'mm', 'in')).toBe('4.99')
+    expect(convertPrice('', 'mm', 'in')).toBe('')
+    expect(convertPrice('cheap', 'mm', 'in')).toBe('cheap')
+  })
+})
+
+describe('almost the same thickness', () => {
+  const request = part({ width: '3', height: '3', thickness: '3/16' })
+  const at = (thicknessUm: number, size = 100) => piece(size, size, { thicknessUm })
+
+  it('is still refused, but flagged when nothing else stands in the way', () => {
+    const near = checkPiece(at(4760), request) as Rejection
+    expect(near.reason).toBe('thickness')
+    expect(isNearThickness(near, request)).toBe(true)
+    // Too small as well, so pointing it out would not help.
+    expect(isNearThickness(checkPiece(at(4760, 50), request) as Rejection, request)).toBe(false)
+    // 4.8 mm and 3.2 mm against 3.175 mm are different sheets.
+    expect(isNearThickness(checkPiece(at(4800), request) as Rejection, request)).toBe(false)
+    const sample = part({ width: '3', height: '3', thickness: '1/8' })
+    expect(isNearThickness(checkPiece(at(3200), sample) as Rejection, sample)).toBe(false)
+  })
+
+  it('comes first in the list of reasons', () => {
+    const { matches, rejections } = findMatches([at(4763, 20), at(4900), at(4760)], request)
+    expect(matches).toEqual([])
+    expect(rejections.map((r) => r.stock.thicknessUm)).toEqual([4760, 4763, 4900])
   })
 })
 

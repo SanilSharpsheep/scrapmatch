@@ -20,6 +20,14 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.4
+
+Three changes suggested by Prelint, an AI reviewer that read the 1.3 pull request.
+
+- In inches, the material price is per square foot. It is still saved per square meter, to the cent, so switching units never changes it.
+- 3/16 inch is 4.763 mm, and people often write 4.76. Those are still different thicknesses, so the piece is refused. If everything else fits and the difference is at most 0.01 mm, the app now says it may be the same sheet, and **Use thickness** searches again with that piece's thickness.
+- The labels panel says which unit the labels will print in.
+
 ## What changed in 1.3
 
 You can now work in inches. The **mm / in** switch is at the top of every page, and this browser remembers your choice.
@@ -28,7 +36,6 @@ You can now work in inches. The **mm / in** switch is at the top of every page, 
 - Sizes that are a neat fraction show as one, down to 1/64. Others show as a decimal, so a 100 mm piece is 3.937 in.
 - Switching rewrites what is in the form, so the part stays exactly the same size.
 - Shared files and QR labels always hold millimeters, so teammates can each use the unit they like.
-- The material price is still per square meter. $1 per square foot is $10.76 per m².
 
 The matching rules did not change.
 
@@ -149,7 +156,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 
 - One part size at a time and one rectangular clear area per piece. No odd shapes, and no mixing different parts on one sheet.
 - Parts sit square to the edges. No 45° placement.
-- Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches, and prices are only per square meter.
+- Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches together, like 1' 6".
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
 - The margin is only empty space. It does not know about your cutter, clamps or tabs.
 - After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
@@ -190,6 +197,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Windows results for 1.4.0
+
+December 26, 2026. Windows 11, Node 26.13.0 and Google Chrome 159. Lint and TypeScript passed. All 227 unit tests passed. All 43 browser journeys passed in development and again against the built app. axe-core was run on 40 screens from 320 to 1440 px wide, mostly in inches. It found one problem, a button whose spoken name did not match its text. That was fixed, and the scan was run again with no violations. That is an automated scan and does not prove WCAG compliance. Not tested: real phones, Safari, Firefox, screen readers, printers.
 
 ### Windows results for 1.3.0
 

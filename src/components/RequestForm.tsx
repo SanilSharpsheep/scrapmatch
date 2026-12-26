@@ -61,7 +61,7 @@ export function RequestForm({ heading, draft, errors, priceLabel, onChange, onSu
         <div className="span-2 switch-row">
           <RotationSwitch id="part-rotation" checked={draft.allowRotation} onChange={(allowRotation) => onChange({ allowRotation })} />
         </div>
-        <TextField {...field('price')} label={priceLabel} unit="USD / m²" numeric required={false} className="span-2" hint={unit === 'in' && '$1 per square foot is $10.76 per m²'} />
+        <TextField {...field('price')} label={priceLabel} unit={unit === 'in' ? 'USD / ft²' : 'USD / m²'} numeric required={false} className="span-2" />
       </div>
       <button type="submit" className="button primary full">
         <Search size={18} aria-hidden="true" /> Find matches

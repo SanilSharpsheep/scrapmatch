@@ -137,10 +137,11 @@ export function findMatches(inventory: readonly Stock[], request: PartRequest): 
   matches.sort(compareMatches)
   // Nearest misses first, because those are the ones worth double-checking by hand.
   const order = { quantity: 0, size: 1, margin: 2, thickness: 3, material: 4, used: 5 }
+  const near = new Set(rejections.filter((r) => isNearThickness(r, request)))
   const distance = (r: Rejection) =>
     r.reason === 'size' ? missBy(r.closest) : r.reason === 'quantity' ? -r.closest.capacity : 0
   rejections.sort(
-    (a, b) => order[a.reason] - order[b.reason] || distance(a) - distance(b) || compareIds(a.stock, b.stock),
+    (a, b) => Number(near.has(b)) - Number(near.has(a)) || order[a.reason] - order[b.reason] || distance(a) - distance(b) || compareIds(a.stock, b.stock),
   )
   const unlockedByRotation = rejections.filter((r) => canDraw(r) && r.rotationWouldFit).length
   return { matches, rejections, unlockedByRotation }
@@ -157,6 +158,21 @@ export const isTight = (match: Match): boolean => Math.min(match.residualXUm, ma
 
 /** A miss so small that measuring the piece again could change the answer. */
 export const isNearMiss = (r: Rejection): boolean => r.reason === 'size' && missBy(r.closest) <= TIGHT_UM
+
+/**
+ * The same sheet can be typed two ways: 3/16 inch is 4.763 mm, and people write
+ * 4.76. This covers sizes rounded to two decimals and nothing looser.
+ */
+export const SAME_SHEET_UM = 10
+
+/**
+ * True when only a tiny difference in thickness stands in the way. It is still
+ * refused. This just lets the screen say so, and a person decide.
+ */
+export const isNearThickness = (r: Rejection, request: PartRequest): boolean =>
+  r.reason === 'thickness' &&
+  Math.abs(r.hasUm - r.needsUm) <= SAME_SHEET_UM &&
+  checkPiece(r.stock, { ...request, thicknessUm: r.hasUm }).kind === 'match'
 
 /** How many parts the pieces can hold between them when no single piece holds all. */
 export const roomAcrossPieces = (result: MatchResult): number =>

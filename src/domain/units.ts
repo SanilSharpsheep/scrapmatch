@@ -16,7 +16,7 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error })
 
 /** Shared reader for "12", "12.5", ".5" and "12." with a limit on decimals. */
-function parseDecimal(text: string, decimals: number): Parsed<number> {
+export function parseDecimal(text: string, decimals: number): Parsed<number> {
   const t = text.trim()
   if (/^-/.test(t)) return fail('Use a number that is not negative.')
   if (/^\d*,\d+$/.test(t)) return fail('Use a point for decimals, like 3.175.')
@@ -52,10 +52,12 @@ export function parseQuantity(text: string): Parsed<number> {
   return { ok: true, value: Number(t) }
 }
 
+export const withoutDollar = (text: string): string => text.trim().replace(/^\$\s*/, '')
+
 /** Parse US dollars into whole cents. Blank means "no price", which is not the same as 0. */
 export function parsePrice(text: string): Parsed<number | undefined> {
   if (text.trim() === '') return { ok: true, value: undefined }
-  const parsed = parseDecimal(text.trim().replace(/^\$\s*/, ''), 2)
+  const parsed = parseDecimal(withoutDollar(text), 2)
   if (!parsed.ok) return parsed
   if (parsed.value > MAX_PRICE_CENTS) return fail('Enter $100,000 per m² or less.')
   return parsed
