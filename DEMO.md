@@ -18,7 +18,7 @@ Say only what is true on filming day. If you used a paper template, do not say a
 
 ## Screen clips already recorded
 
-Six silent clips, 1920 × 1080, recorded from this app. Use them or record your own.
+Seven silent clips, 1920 × 1080 at 60 frames a second, recorded from the live app at version 1.2.1. They do not show inches or the 1.5 look. Use them or record your own.
 
 | Clip | Use at |
 | --- | --- |
@@ -28,8 +28,9 @@ Six silent clips, 1920 × 1080, recorded from this app. Use them or record your 
 | 4_One_millimeter | 69–87 s |
 | 5_Use_and_leftover | 87–105 s |
 | 6_Several_parts | Anywhere you have 10 spare seconds |
+| 7_The_rack | After the comparison, to show every piece to scale |
 
-The clips are kept outside this repository. An earlier 1-minute captioned video shows the design from before version 1.2, so it needs to be rebuilt from these clips before it is used.
+The clips are kept outside this repository, with a 1:10 captioned video made from them. It has no sound. Use it as a starting point or a backup.
 
 For your own version, you still need to film the rack, the paper template and your voice.
 

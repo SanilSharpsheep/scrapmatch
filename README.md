@@ -52,9 +52,13 @@ You can now work in inches. The **mm / in** switch is at the top of every page, 
 
 The matching rules did not change.
 
+## What changed in 1.2
+
+Version 1.2.1 fixes problems found in a review of 1.2.0: the bundled fonts now load when the app is opened with the Start file, long bin names and IDs stay readable on the rack, and pieces stand on their shelf. Version 1.2.0 is a visual redesign (the shop-rack look, materials drawn as they look in real life, and a Rack view of every piece to one scale). The matching rules did not change.
+
 ## What changed in 1.1
 
-Version 1.2.1 fixes problems found in a review of 1.2.0: the bundled fonts now load when the app is opened with the Start file, long bin names and IDs stay readable on the rack, and pieces stand on their shelf. Version 1.2.0 is a visual redesign (the shop-rack look, materials drawn as they look in real life, and a Rack view of every piece to one scale). The matching rules did not change. Version 1.1.1 had two fixes from a review of 1.1, described at the end of this list.
+Version 1.1.1 had two fixes from a review of 1.1, described at the end of this list.
 
 
 - If an incoming list would change existing pieces, check the affected IDs in **Review team changes**. Cancel to leave the list alone. New pieces without conflicts still import directly.
