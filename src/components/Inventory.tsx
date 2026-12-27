@@ -5,6 +5,7 @@ import { MATERIALS, materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
 import { formatLength, formatSize } from '../domain/inches'
 import { useUnit } from '../lib/unit'
+import { EmptyArt } from './EmptyArt'
 import { Rack } from './Rack'
 import { MiniShape } from './MiniShape'
 import { Photo } from './Photo'
@@ -50,7 +51,8 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
       </header>
 
       {stock.length === 0 ? (
-        <div className="panel empty">
+        <div className="panel empty empty-first">
+          <EmptyArt kind="rack" />
           <h2>No pieces yet</h2>
           <p>Pick an offcut from the rack, measure its largest clear rectangle, and add it with the bin it lives in.</p>
           <div className="button-row">

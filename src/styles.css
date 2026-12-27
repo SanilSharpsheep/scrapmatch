@@ -65,7 +65,7 @@ a {
 :focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 /* Headings and notices only receive focus from code, as a landing spot. */
@@ -539,7 +539,7 @@ main {
   margin-right: 6px;
   padding: 2px 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .example-labels {
   display: grid;
@@ -597,7 +597,7 @@ main {
   grid-template-columns: minmax(0, 1fr) 288px;
   background: var(--surface);
   border: 1.5px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .sheet-drawing {
   display: flex;
@@ -1231,7 +1231,7 @@ main {
   height: 56px;
   object-fit: cover;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .is-used .mini,
 .is-used .stock-photo {
@@ -1241,7 +1241,7 @@ main {
   display: inline-block;
   padding: 2px 10px;
   border: 1px solid;
-  border-radius: 3px;
+  border-radius: 2px;
   font-weight: 600;
 }
 .tag-ok {
@@ -1311,7 +1311,7 @@ main {
   height: 120px;
   object-fit: cover;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .totals {
@@ -1621,7 +1621,7 @@ main {
   height: 100px;
   object-fit: cover;
   border: 1px solid var(--line-strong);
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .photo-buttons {
   display: flex;
@@ -1656,8 +1656,10 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
   .finder-start {
-    grid-template-areas: 'intro' 'example' 'form';
-    grid-template-rows: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
   }
   .request .form-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

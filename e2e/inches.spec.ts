@@ -113,7 +113,10 @@ test('a price saved in inches by version 1.3.0 is asked for again, not read ten 
   await page.waitForTimeout(600)
   await page.reload()
   await expect(page.locator('#part-price')).toHaveValue('300')
-  // Take away the mark that 1.3.0 did not write.
+  // Take away the mark that 1.3.0 did not write. The app saves the form again
+  // just after opening, so do this from a page where it is not running.
+  await page.route('**/blank', (route) => route.fulfill({ contentType: 'text/html', body: '<link rel="icon" href="data:,">' }))
+  await page.goto('/blank')
   await page.evaluate(() => new Promise<void>((done, fail) => {
     const open = indexedDB.open('scrapmatch')
     open.onsuccess = () => {
@@ -125,7 +128,7 @@ test('a price saved in inches by version 1.3.0 is asked for again, not read ten 
       tx.onerror = () => fail(tx.error)
     }
   }))
-  await page.reload()
+  await page.goto('/')
   await expect(page.getByLabel('Part name')).toHaveValue('Bracket')
   await expect(page.locator('#part-price')).toHaveValue('')
 })

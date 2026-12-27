@@ -269,7 +269,7 @@ export function App() {
               !sample &&
               !broken && (
                 <>
-                <LabelsPanel stock={data.stock.filter((s) => s.status === 'available')} />
+                {data.stock.length > 0 && <LabelsPanel stock={data.stock.filter((s) => s.status === 'available')} />}
                 <ShareList
                   list={data}
                   onCombine={(theirs, reviewed) => store.combine(theirs, reviewed)}
@@ -295,7 +295,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="foot">
+      <footer className={`foot${sample && view === 'inventory' ? ' foot-empty' : ''}`}>
         <p>{view !== 'inventory' && savedNote}</p>
         {!sample && (view !== 'find' || ownFinder.submitted) && (
           <button type="button" className="button small" onClick={openSample}>

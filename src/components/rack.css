@@ -1,7 +1,8 @@
 .material-sprite { position: absolute; }
 .rack { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 26px 28px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; min-width: 0; max-width: 100%; overflow-x: auto; }
 .rack-empty { margin: 0; color: var(--ink-soft); }
-.rack-shelf { display: flex; flex-direction: column; width: fit-content; max-width: 100%; }
+/* Shelves stretch to fill the row, so the rails read as one long rack. */
+.rack-shelf { display: flex; flex-direction: column; flex: 1 1 auto; max-width: 100%; }
 .rack-pieces { position: relative; max-width: 100%; }
 .rack-piece { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; display: block; animation: rack-in 260ms ease-out both; }
 .rack-piece svg { display: block; overflow: visible; }
@@ -16,13 +17,13 @@
 .rack-piece.is-selected { outline: 4px solid var(--ink); outline-offset: 3px; z-index: 2; }
 .rack-piece:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 7px var(--scribe); z-index: 3; }
 .rack-piece.is-selected:focus-visible { outline-color: var(--ink); }
-.rack-badge { position: absolute; transform: translate(-100%, -8px); margin-left: 8px; pointer-events: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--scribe); color: var(--ink); font: 700 11px/20px var(--mono); text-align: center; border: 2px solid var(--ink); white-space: nowrap; z-index: 4; }
+.rack-badge { position: absolute; transform: translate(-100%, -8px); margin-left: 8px; pointer-events: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--scribe); color: var(--ink); font: 700 11px/16px var(--mono); text-align: center; border: 2px solid var(--ink); white-space: nowrap; z-index: 4; }
 .rack-best { font-weight: 700; }
 .rack-rail { display: flex; align-items: center; height: 10px; margin: 8px 0 4px; padding: 0 8px; background: var(--steel); border-radius: 2px; }
 .rack-plate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; background: var(--surface); color: var(--ink); border: 2px solid var(--steel-2); border-radius: 2px; font: 700 11px/14px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.rack-toggle { display: inline-flex; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; margin: 0 0 12px; padding: 0; }
+.rack-toggle { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--surface); overflow: hidden; margin: 0 0 12px; padding: 0; }
 .rack-toggle legend { padding: 0; }
-.rack-toggle label { position: relative; padding: 6px 14px; cursor: pointer; font-weight: 600; }
+.rack-toggle label { position: relative; display: inline-flex; align-items: center; min-height: 41px; padding: 0 18px; cursor: pointer; font-weight: 600; }
 .rack-toggle input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .rack-toggle label:has(input:checked) { background: var(--ink); color: var(--surface); }
 .rack-toggle label:has(input:focus-visible) { outline: 3px solid var(--scribe); outline-offset: -3px; }
