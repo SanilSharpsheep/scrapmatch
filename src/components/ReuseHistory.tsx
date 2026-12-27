@@ -1,5 +1,6 @@
 import { Plus, Undo2 } from 'lucide-react'
 import type { Reuse, Stock } from '../domain/types'
+import { EmptyArt } from './EmptyArt'
 import { formatLargeArea, formatSize, formatSmallArea } from '../domain/inches'
 import { formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
@@ -30,7 +31,8 @@ export function ReuseHistory({ history, stock, sample, onUndo, onLeftover }: Pro
       </header>
 
       {history.length === 0 ? (
-        <div className="panel empty">
+        <div className="panel empty empty-first">
+          <EmptyArt kind="cut" />
           <h2>Nothing reused yet</h2>
           <p>Find a match, then choose "Mark as used" to record it.</p>
           <a className="button primary" href="#find">

@@ -26,6 +26,8 @@ h1,
 .cell dd .mono,
 code {
   font-family: var(--mono);
+  /* A full-width space around × looks like a gap. */
+  word-spacing: -0.3em;
 }
 
 /* Header: a graphite bar, like the edge of a workbench. ------------------ */
@@ -350,12 +352,124 @@ code {
   font-size: 22px;
   text-transform: uppercase;
 }
+.list-panel legend {
+  font-family: var(--display);
+  font-stretch: 78%;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.list-panel legend .quiet {
+  font: 400 16px/1.2 var(--sans);
+  font-stretch: 100%;
+  text-transform: none;
+}
 .row-figure {
   font-family: var(--mono);
   font-weight: 700;
 }
 
+/* Rotation switch: a square plate that lights up orange. ------------------ */
+.switch-track {
+  border-color: var(--ink);
+  border-radius: 2px;
+  background: #fff;
+}
+.switch input:checked + .switch-track {
+  border-color: var(--ink);
+  background: var(--scribe);
+}
+.switch input:checked + .switch-track::after {
+  background: var(--ink);
+}
+
+/* Totals: big numbers, small stamped labels ------------------------------ */
+.summary-strip dt,
+.totals dt {
+  font: 600 12px/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.summary-strip dd:not(.quiet),
+.totals dd {
+  font-family: var(--display);
+  font-stretch: 78%;
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1.15;
+}
+.totals h2 {
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.totals dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 12px -20px;
+  border-block: 1px solid var(--line);
+}
+.totals dl > div {
+  padding: 12px 20px;
+}
+.totals dl > div + div {
+  border-left: 1px solid var(--line);
+}
+
+/* Pages with nothing on them yet ----------------------------------------- */
+.empty-first {
+  display: flow-root;
+}
+.empty-art {
+  float: right;
+  max-width: 38%;
+  height: auto;
+  margin: 0 8px 0 24px;
+}
+.art-ghost {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.art-piece {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.art-plus,
+.art-arrow {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2.5;
+}
+.art-rail {
+  fill: var(--steel);
+}
+.art-plate {
+  fill: var(--surface);
+  stroke: var(--steel-2);
+  stroke-width: 2;
+}
+.art-hole {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.art-part {
+  fill: var(--scribe);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.art-check {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
 /* First visit ------------------------------------------------------------ */
+.intro > p {
+  text-wrap: pretty;
+}
 .intro h1 {
   font-size: clamp(44px, 6.4vw, 92px);
   line-height: 0.92;
@@ -395,12 +509,23 @@ code {
 .rack {
   background: transparent;
   border: 0;
-  padding: 14px 8px 14px 4px;
+  padding: 14px 8px;
 }
 .intro-rack .rack {
   padding: 18px 16px 12px;
   background: #e9e6dd;
   border-radius: 2px;
+}
+
+/* On the inventory page the rack stands in its own panel. The Rack component
+   leaves 24px for padding and borders, so stay under that. */
+.page > .rack {
+  margin-bottom: 12px;
+  padding: 20px 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
 }
 
 /* The answer lands like a stamp. */
@@ -426,6 +551,135 @@ code {
   border-top: 1px dashed var(--line-strong);
   margin-top: 24px;
   font-size: 14px;
+}
+.foot-empty {
+  border-top: 0;
+}
+
+/* The form stays in view while the answer scrolls, but only where all of it fits. */
+@media (min-width: 1001px) and (min-height: 860px) {
+  .finder-form,
+  .finder-start .request {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* One column: the form comes right after the buttons, and the pictures follow.
+   Only the pictures move, and nothing in them can be focused, so the tab order still matches. */
+@media (max-width: 1000px) {
+  .finder-start {
+    gap: 0;
+  }
+  .finder-start .intro {
+    display: contents;
+  }
+  .finder-start .request {
+    order: 1;
+    margin-top: 24px;
+  }
+  .finder-start .intro-rack {
+    order: 2;
+    margin-top: 24px;
+  }
+  .finder-start .example {
+    order: 3;
+    margin-top: 24px;
+  }
+}
+@media (max-width: 680px) {
+  .intro .button-row .button {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+  .summary-strip,
+  .totals dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .summary-strip > div,
+  .totals dl > div {
+    padding: 10px 16px;
+  }
+  .totals {
+    padding-inline: 16px;
+  }
+  .totals dl {
+    margin-inline: -16px;
+  }
+  .summary-strip > div:nth-child(2) {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .summary-strip > div:nth-child(3),
+  .totals dl > div:nth-child(3) {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .summary-strip dd:not(.quiet),
+  .totals dd {
+    font-size: 28px;
+  }
+  .history-row > .button-row {
+    grid-column: 1 / -1;
+  }
+  /* The picture sits beside the whole entry instead of pushing it down. */
+  .stock-row {
+    row-gap: 4px;
+  }
+  .stock-row > :first-child {
+    grid-row: 1 / span 3;
+  }
+  .stock-row .stock-material {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+  .stock-row .stock-material > .quiet {
+    font-size: 14px;
+  }
+  .empty-art {
+    display: block;
+    float: none;
+    width: 220px;
+    max-width: 100%;
+    margin: 0 0 16px;
+  }
+}
+/* Tablets: a fixed last column keeps used and available rows lined up. */
+@media (min-width: 681px) and (max-width: 1000px) {
+  .stock-row {
+    grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.2fr) 148px;
+  }
+}
+/* The narrowest phones: keep the header on two rows and sizes on one line. */
+@media (max-width: 350px) {
+  .top {
+    column-gap: 4px;
+    padding-inline: 12px;
+  }
+  .top .brand {
+    gap: 5px;
+    font-size: 17px;
+  }
+  .unit-switch label {
+    min-width: 32px;
+  }
+  .stock-row > :first-child {
+    grid-row: 1 / span 4;
+  }
+  .stock-row .stock-size {
+    grid-column: 2 / -1;
+  }
+  .stock-row .stock-actions {
+    grid-column: 2 / -1;
+    grid-row: 4;
+    justify-content: flex-start;
+  }
+  .totals dd {
+    font-size: 24px;
+  }
 }
 
 @media print {

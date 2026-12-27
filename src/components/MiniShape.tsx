@@ -1,10 +1,11 @@
 import { blockOf } from '../domain/match'
 import { MAX_LENGTH_UM } from '../domain/units'
+import { materialPatternId, toneOf } from '../lib/materialTone'
 import type { PartRequest, Placement, Stock } from '../domain/types'
 
-/** A tiny to-scale outline. Every shape in a list shares one scale, so sizes compare. */
+/** A tiny to-scale outline in the piece's own material. Every shape in a list shares one scale, so sizes compare. */
 export function MiniShape({ stock, placement, request, spanUm, size = 52 }: {
-  stock: Pick<Stock, 'widthUm' | 'heightUm'>
+  stock: Pick<Stock, 'widthUm' | 'heightUm' | 'materialKey'>
   placement?: Placement
   request?: PartRequest
   /** The longest side in the list, which sets the shared scale. */
@@ -19,7 +20,7 @@ export function MiniShape({ stock, placement, request, spanUm, size = 52 }: {
   }
   return (
     <svg className="mini" viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-      <rect {...at(stock.widthUm, stock.heightUm)} className="mini-stock" />
+      <rect {...at(stock.widthUm, stock.heightUm)} className="mini-stock" style={{ fill: `url(#${materialPatternId(stock.materialKey)}) ${toneOf(stock.materialKey).base}` }} />
       {placement && (
         <rect
           {...at(block?.widthUm ?? placement.partWidthUm, block?.heightUm ?? placement.partHeightUm)}

@@ -43,6 +43,7 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | December 18 review of 1.1: fixed a corner landing off where its handle was dropped, kept the Start file from serving an out-of-date build, reran all tests and accessibility scans | Claude |
 | December 24 review of 1.2.0: fonts missing from the Start file, long names on the rack, colors, unused buttons, font licenses, new tests | Claude |
 | December 26, versions 1.3 and 1.4: inches, price per square foot, the hint for almost equal thickness and the note after using it, new tests | Claude |
+| December 26, version 1.5: layout and visual polish, drawings for the empty pages | Claude |
 | Review of the two pull requests for 1.3 and 1.4. It suggested the price per square foot, the thickness hint, the note about label units and the note after **Use thickness** | [Prelint](https://prelint.com), an AI review tool |
 | Screen recordings and the silent captioned video | Claude, recorded from the app with a scripted mouse pointer |
 | Trying it with real scrap and real people | **Not done yet** |

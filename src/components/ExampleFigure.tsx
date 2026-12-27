@@ -48,7 +48,7 @@ export function ExampleFigure() {
         <strong>Example</strong> A {formatSize(request.widthUm, request.heightUm)} mm plate and one{' '}
         {formatSize(stock.widthUm, stock.heightUm)} mm offcut, keeping {formatMm(request.marginUm)} mm clear at the edges.
       </figcaption>
-      <div className="example-body" style={{ maxWidth: `${(330 * box.w) / box.h}px` }}>
+      <div className="example-body" style={{ maxWidth: `${(270 * box.w) / box.h}px` }}>
       <svg viewBox={`-2 -2 ${box.w} ${box.h}`} role="img" aria-label="Two drawings at the same scale. As entered, the plate sticks out of the offcut. Turned 90 degrees, it fits inside.">
         <defs>
           <pattern id="example-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

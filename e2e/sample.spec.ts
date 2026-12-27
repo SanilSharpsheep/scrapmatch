@@ -223,6 +223,20 @@ test('the first page rack is a picture, and its heading touches the top of the p
   expect(await page.locator('.top').evaluate((bar) => bar.getBoundingClientRect().top)).toBe(0)
 })
 
+test('on a phone the form comes before the pictures, and the tab order matches', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y
+  const [buttons, form, rack, example] = [await top('.intro .button-row'), await top('.request'), await top('.intro-rack'), await top('.example')]
+  expect(buttons).toBeLessThan(form)
+  expect(form).toBeLessThan(rack)
+  expect(rack).toBeLessThan(example)
+  expect(form).toBeLessThan(844)
+  await page.getByRole('button', { name: 'Add my first piece' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByLabel('Part name')).toBeFocused()
+})
+
 test('the bin label only sits above an answer that names a bin', async ({ page }) => {
   const label = () => heading(page).evaluate((h) => getComputedStyle(h, '::before').content)
   await openSample(page)

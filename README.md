@@ -20,6 +20,17 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.5
+
+A tidier look. Matching, sizes and saved data work exactly as before.
+
+- On phones, the form comes right after the opening text. The pictures follow it.
+- Rack shelves fill the whole width, and the rack on the inventory page has its own panel.
+- Small pictures of pieces show their material, so acrylic no longer looks like aluminum.
+- Empty inventory and history pages have a drawing, and totals use the same style everywhere.
+- The inventory list is shorter on phones, and the header fits on two rows at 320 px.
+- On tall desktop windows, the form stays in view while you scroll the answer.
+
 ## What changed in 1.4
 
 Three changes suggested by Prelint, an AI reviewer that read the 1.3 pull request.
@@ -199,6 +210,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Windows results for 1.5.0
+
+December 26, 2026. Windows 11, Node 26.13.0 and Google Chrome 159. Lint and TypeScript passed. All 228 unit tests passed. All 45 browser journeys passed in development and again against the built app. In earlier runs, a few journeys timed out while the computer was busy. One of them had a timing flaw in the test itself, which was fixed. Another timed out once, then passed 34 repeats. axe-core was run on 44 screens from 320 to 1440 px wide and found no violations. That is an automated scan and does not prove WCAG compliance. Not tested: real phones, Safari, Firefox, screen readers, printers.
 
 ### Windows results for 1.4.1
 
