@@ -126,12 +126,12 @@ test('changing the part by 1 mm moves the answer and warns about the tight fit',
   await expect(page.getByTestId('tight')).toContainText('0 mm to spare in width')
 })
 
-test('the pick slip prints the selected piece, fully drawn', async ({ page }) => {
+test('the setup sheet prints the selected piece, fully drawn', async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => document.body.setAttribute('data-printed', 'yes')
   })
   await openSample(page)
-  await page.getByRole('button', { name: 'Print pick slip' }).click()
+  await page.getByRole('button', { name: 'Print setup sheet' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes')
   await page.emulateMedia({ media: 'print' })
   const slip = page.locator('.pick-slip')

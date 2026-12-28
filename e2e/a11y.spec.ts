@@ -55,7 +55,7 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   test(`axe: cutter and clamps, ${name}`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await openSample(page)
-    await page.getByText('Cutter and clamps (optional)').click()
+    await page.getByText('Cutter, clamps and zero (optional)').click()
     await page.getByLabel('Cutter size').fill('6.35')
     await page.getByLabel('Clamps sit on').selectOption({ label: 'Left and right' })
     await scan(page, 'cutter and clamps with a mistake')

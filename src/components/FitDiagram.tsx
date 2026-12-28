@@ -3,6 +3,7 @@ import { edgeKey, edgeSpace, edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { layoutDrawing, type Box, type DrawingLayout, type PartBox } from '../domain/layout'
 import { describePlacement } from '../domain/explain'
 import { materialLabel } from '../domain/materials'
+import type { Zero } from '../domain/setup'
 import type { Orientation, PartRequest, Placement, Stock } from '../domain/types'
 import { formatLength, formatShortfall, formatSize } from '../domain/inches'
 import { useElementSize } from '../lib/hooks'
@@ -13,12 +14,14 @@ interface Props {
   stock: Stock
   request: PartRequest
   shown: Orientation
+  /** Marks the corner that positions are measured from. */
+  zero?: Zero
   comparing: boolean
   /** True during the short moment between the two orientations. */
   turning: boolean
 }
 
-export function FitDiagram({ stock, request, shown, comparing, turning }: Props) {
+export function FitDiagram({ stock, request, shown, zero, comparing, turning }: Props) {
   const [ref, size] = useElementSize<HTMLDivElement>()
   const unit = useUnit()
   const layout = size && layoutDrawing(stock, request, size, { shown, comparing, unit })
@@ -29,27 +32,28 @@ export function FitDiagram({ stock, request, shown, comparing, turning }: Props)
     <div className="drawing">
       <div className="drawing-frame" ref={ref}>
         {layout && size && (
-          <Drawing {...{ stock, request, shown, turning, layout }} width={size.width} height={size.height} />
+          <Drawing {...{ stock, request, shown, zero, turning, layout }} width={size.width} height={size.height} />
         )}
       </div>
       {tiny && layout && <EdgeDetail overUm={tiny.overUm} marginUm={tiny.axis === 'width' ? edgeSpace(request).xUm : edgeSpace(request).yUm} axis={tiny.axis} scale={layout.scale} />}
-      <Legend request={request} misfit={placement ? !placement.fits : false} gridMm={layout?.gridMm} />
+      <Legend request={request} zero={zero !== undefined} misfit={placement ? !placement.fits : false} gridMm={layout?.gridMm} />
     </div>
   )
 }
 
 /** The same drawing at a fixed size, for paper. */
-export function PrintDrawing({ stock, request, shown }: Pick<Props, 'stock' | 'request' | 'shown'>) {
-  const size = { width: 620, height: 420 }
+export function PrintDrawing({ stock, request, shown, zero }: Pick<Props, 'stock' | 'request' | 'shown' | 'zero'>) {
+  const size = { width: 620, height: 330 }
   const unit = useUnit()
   const layout = layoutDrawing(stock, request, size, { shown, comparing: false, unit })
-  return <Drawing {...{ stock, request, shown, layout, ...size }} turning={false} />
+  return <Drawing {...{ stock, request, shown, zero, layout, ...size }} turning={false} />
 }
 
 function Drawing({
   stock,
   request,
   shown,
+  zero,
   turning,
   layout,
   width,
@@ -126,8 +130,21 @@ function Drawing({
         )
       })}
 
+      {zero && <ZeroMark x={layout.stock.x + (zero.endsWith('right') ? layout.stock.w : 0)} y={layout.stock.y + (zero.startsWith('bottom') ? layout.stock.h : 0)} />}
       {turning && <TurnArrow layout={layout} shown={shown} markerId={`${id}arrow`} />}
     </svg>
+  )
+}
+
+/** The quartered circle machinists use for zero. */
+function ZeroMark({ x, y }: { x: number; y: number }) {
+  const r = 9
+  return (
+    <g transform={`translate(${x} ${y})`} className="d-zero" data-testid="zero-mark">
+      <circle r={r} className="d-zero-back" />
+      <path d={`M 0 0 V ${-r} A ${r} ${r} 0 0 1 ${r} 0 Z M 0 0 V ${r} A ${r} ${r} 0 0 1 ${-r} 0 Z`} />
+      <circle r={r} className="d-zero-ring" />
+    </g>
   )
 }
 
@@ -363,7 +380,7 @@ function EdgeDetail({ overUm, marginUm, axis, scale }: { overUm: number; marginU
   )
 }
 
-function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boolean; gridMm?: number }) {
+function Legend({ request, zero, misfit, gridMm }: { request: PartRequest; zero: boolean; misfit: boolean; gridMm?: number }) {
   const unit = useUnit()
   return (
     <ul className="legend" aria-label="Drawing key">
@@ -392,6 +409,14 @@ function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boo
       ) : (
         <li>
           <span className="swatch swatch-part" /> {request.quantity > 1 ? `Parts, ${formatLength(request.gapUm, unit)} ${unit} apart` : 'Part'}
+        </li>
+      )}
+      {zero && (
+        <li>
+          <svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">
+            <ZeroMark x={0} y={0} />
+          </svg>
+          Zero corner
         </li>
       )}
       <li className="legend-note">

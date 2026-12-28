@@ -20,6 +20,12 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.9
+
+- The pick slip is now a **setup sheet**. **Print setup sheet** adds a part for the machine: where every part sits, measured from a zero corner, and a checklist for before you cut.
+- Pick the zero corner under **Cutter, clamps and zero** on the form. It starts at bottom left. It never changes which piece fits.
+- X goes right and Y goes up, so a corner on the right or at the top gives negative numbers. Each position is the part's own bottom left corner. Inches are printed as decimals, not fractions.
+
 ## What changed in 1.8
 
 - **Cutter and clamps**, an optional part of the form. Type the width of your cutter, pick which edges the clamps sit on and how far they reach in. ScrapMatch works out the space to keep at each edge and between parts, and shows the clamps and the cutter's path on the drawing and the pick slip.
@@ -157,6 +163,8 @@ To cut a part free, the cutter goes around its outside and removes a path as wid
 - Gap between parts = the bigger of the typed gap and the cutter width, because neighbors share one pass.
 - The margin is never added on top. If you want extra room, type a bigger margin.
 - Left, right, top and bottom are the edges of the piece as it is drawn. Clamps go on opposite edges, or on all four.
+- Positions on the setup sheet are measured from a corner of the **clear area**, which may not be a corner of the piece itself. Mark that corner first. Parts sit in the middle of the usable area, as drawn.
+- Positions are the edges of the finished part. They are not a toolpath, and the app does not make G-code.
 
 ### Why turning helps, and why area is not enough
 

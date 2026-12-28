@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { addPiece, expect, fillPart, heading, openSample, pageOverflow, PART, rotation, test } from './helpers'
 
 const form = (page: Page) => page.getByRole('form', { name: 'Part to match' })
-const openTooling = (page: Page) => form(page).getByText('Cutter and clamps (optional)').click()
+const openTooling = (page: Page) => form(page).getByText('Cutter, clamps and zero (optional)').click()
 
 test('a cutter and clamps move the sample to a piece that really has room', async ({ page }) => {
   await openSample(page)

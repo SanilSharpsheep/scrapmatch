@@ -22,6 +22,8 @@ export interface RequestDraft {
   clamp?: string
   /** '' for no clamps. */
   clampSides?: string
+  /** Which corner the setup sheet measures from. '' for bottom left. It never changes a fit. */
+  zero?: string
   /** What the lengths and the price above were typed in. Inches go with a price per square foot. Drafts saved before inches existed have none, which means mm. */
   unit?: Unit
 }
@@ -40,6 +42,7 @@ export const EMPTY_REQUEST: RequestDraft = {
   cutter: '',
   clamp: '',
   clampSides: '',
+  zero: '',
 }
 
 export interface StockDraft {

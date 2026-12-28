@@ -1049,6 +1049,17 @@ main {
   fill: #fff;
   fill-opacity: 0.85;
 }
+.d-zero path {
+  fill: var(--ink);
+}
+.d-zero-back {
+  fill: #fff;
+}
+.d-zero-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
 .d-part-fill {
   fill: var(--teal);
   fill-opacity: 0.92;
@@ -2044,6 +2055,8 @@ main {
   }
   .pick-slip {
     display: block;
+    font-size: 14px;
+    line-height: 1.4;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -2052,7 +2065,7 @@ main {
     margin-bottom: 8px;
   }
   .pick-slip p {
-    margin: 8px 0;
+    margin: 6px 0;
   }
   .slip-sample {
     display: inline-block;
@@ -2066,13 +2079,43 @@ main {
     margin: 8px 0;
     border: 1px solid var(--line-strong);
   }
+  .pick-slip dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
   .pick-slip dl div {
     display: grid;
-    grid-template-columns: 160px 1fr;
-    padding: 4px 0;
+    grid-template-columns: 104px 1fr;
+    padding: 3px 0;
     border-bottom: 1px solid var(--line);
   }
   .pick-slip dt {
     font-weight: 600;
+  }
+  .slip-setup {
+    margin-top: 12px;
+    border-top: 2px solid var(--ink);
+  }
+  .slip-setup h2 {
+    margin: 8px 0 0;
+    font-size: 20px;
+    break-after: avoid;
+  }
+  .slip-setup ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .slip-setup li {
+    padding: 2px 0;
+    break-inside: avoid;
+  }
+  .slip-positions {
+    font-family: var(--mono);
+  }
+  .slip-positions.many {
+    columns: 3 190px;
+    font-size: 13px;
   }
 }

@@ -18,7 +18,7 @@ import { formatM2, formatMm, MAX_LENGTH_UM, MAX_PRICE_CENTS, parseDecimal, parse
 export type Unit = 'mm' | 'in'
 export type Rounding = 'up' | 'down' | 'nearest'
 
-const UM_PER_INCH = 25_400
+export const UM_PER_INCH = 25_400
 /** The finest fraction shown. */
 const SIXTY_FOURTH_UM = UM_PER_INCH / 64
 /** Rounding can leave a sum a few micrometers off a neat fraction. This close still counts as the fraction. */

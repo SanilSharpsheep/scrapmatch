@@ -3,6 +3,7 @@ import { describeShortfall, explainBorrowedThickness, explainMatch } from '../do
 import { lengthText, type Unit } from '../domain/inches'
 import { areaOf, canDraw, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
+import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { prefersReducedMotion } from '../lib/hooks'
@@ -84,8 +85,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const change = (update: Partial<RequestDraft>, borrowed?: Finder['borrowed']) => {
     stopPlayback()
     const next = { ...draft, ...update }
-    // Names and prices cannot change a fit, so they keep the current selection.
-    const affectsFit = Object.keys(update).some((key) => key !== 'partName' && key !== 'price')
+    // Names, prices and the zero corner cannot change a fit, so they keep the current selection.
+    const affectsFit = Object.keys(update).some((key) => !['partName', 'price', 'zero'].includes(key))
     setFinder((old) => ({
       ...old,
       draft: next,
@@ -238,6 +239,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               }
               priceSource={sample && draft.price === samplePrice ? 'sample price' : 'your price'}
               thicknessNote={thicknessNote}
+              // Shown once someone is setting up a machine, so the usual drawing stays clean.
+              zero={request.cutterUm || request.clampUm || draft.zero ? readZero(draft.zero) : undefined}
               view={view}
               onView={(orientation) => {
                 stopPlayback()
@@ -248,7 +251,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               onQuantity={(quantity) => change({ quantity: String(quantity) })}
               onUse={() => subject.kind === 'match' && onUse(subject, request)}
             />
-            {subject.kind === 'match' && <PickSlip match={subject} request={request} sample={sample} />}
+            {subject.kind === 'match' && <PickSlip match={subject} request={request} zero={readZero(draft.zero)} sample={sample} />}
           </>
         ) : (
           <NoMatch

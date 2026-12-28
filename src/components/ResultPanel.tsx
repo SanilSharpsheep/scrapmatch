@@ -4,6 +4,7 @@ import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
 import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
 import { materialLabel } from '../domain/materials'
+import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
 import { formatLength, formatSize } from '../domain/inches'
 import { formatPercent, formatUsd } from '../domain/units'
@@ -39,6 +40,8 @@ interface Props {
   priceSource: string
   /** Set when the search used a piece's thickness in place of the typed one. */
   thicknessNote?: string
+  /** Marks the corner the setup sheet measures from. */
+  zero?: Zero
   view: ViewState | null
   onView: (orientation: Orientation) => void
   onReplay: () => void
@@ -48,7 +51,7 @@ interface Props {
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, nudges, priceSource, thicknessNote, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -70,7 +73,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
               <Check size={18} aria-hidden="true" /> Mark as used
             </button>
             <button type="button" className="button" disabled={previewing} onClick={() => window.print()}>
-              <Printer size={18} aria-hidden="true" /> Print pick slip
+              <Printer size={18} aria-hidden="true" /> Print setup sheet
             </button>
           </div>
         )}
@@ -128,6 +131,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
               stock={stock}
               request={request}
               shown={shown}
+              zero={match && zero}
               comparing={view !== null}
               turning={view?.turning ?? false}
             />
