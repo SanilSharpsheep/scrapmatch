@@ -23,7 +23,7 @@ Used only while developing:
 | oxlint | 1.98.0 | MIT | Code style checks |
 | @types/node, @types/react, @types/react-dom | 26.6.12, 19.3.4, 19.3.0 | MIT | Type information |
 
-The project started from the official Vite `react-ts` starter. Its demo page, styles and images were removed. The config files and the line that starts React come from it. axe-core (MPL-2.0) was run once as an outside check and is not part of the project.
+The project started from the official Vite `react-ts` starter. Its demo page, styles and images were removed. The config files and the line that starts React come from it. axe-core (MPL-2.0) was first run once as an outside check. Since 1.6 it is part of the tests, but not of the app.
 
 ## Pictures and fonts
 
@@ -51,7 +51,7 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 
 ## Added in 1.7
 
-The login page (a name, team and optional PIN kept in the browser) and its tests were written by Claude (Anthropic) at Harshit's request.
+The login page (a name, team and optional PIN kept in the browser) and its tests were written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.
 
 ## Added in 1.6
 
@@ -62,4 +62,4 @@ The login page (a name, team and optional PIN kept in the browser) and its tests
 | fast-check | 5 | MIT | Random-input tests (tests only) |
 | @axe-core/playwright | 4 | MPL-2.0 | Automated accessibility scans (tests only) |
 
-The material pictures on the 3D rack (`src/assets/tex-*.jpg`) were generated with Canva's AI image tools. The 3D laser head was built in code by Claude. Details are in `src/assets/assets.md`. The 1.6 code was written by Claude (Anthropic), working from Harshit's direction.
+The material pictures on the 3D rack (`src/assets/tex-*.jpg`) were generated with Canva's AI image tools. The 3D laser head was built in code by Claude. Details are in `src/assets/assets.md`. The 1.6 code was written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.
