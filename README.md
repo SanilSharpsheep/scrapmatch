@@ -20,6 +20,12 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.8
+
+- **Cutter and clamps**, an optional part of the form. Type the width of your cutter, pick which edges the clamps sit on and how far they reach in. ScrapMatch works out the space to keep at each edge and between parts, and shows the clamps and the cutter's path on the drawing and the pick slip.
+- Try it on the sample: allow rotation, then add a 6.35 mm (1/4 inch) cutter and clamps on the left and right reaching in 20 mm. The answer moves from B2 to A1, because B2 no longer has room.
+- Left empty, everything works exactly as before.
+
 ## What changed in 1.7
 
 - A login page. You set up a name tag: your name, team and an optional PIN. It is saved only in this browser and works offline.
@@ -127,7 +133,7 @@ No account, API key, environment variable or internet connection is needed once 
 ## How matching works, in five sentences
 
 1. A piece must be the same material and exactly the same thickness as the part.
-2. The edge margin is taken off all four sides, which leaves the usable area.
+2. The edge margin is taken off all four sides, which leaves the usable area. A cutter or clamps can make that space bigger.
 3. The part is tried as entered, and also turned 90° if you allow it.
 4. It fits when both its width and its height are no bigger than the usable area.
 5. Among the pieces that fit, the smallest one comes first, so bigger pieces stay free for bigger parts.
@@ -142,6 +148,15 @@ Ask for 2 to 200 identical parts and set the gap between them. ScrapMatch lays t
 - If no single piece holds them all, it says how many the pieces hold together and how many need new stock.
 
 A cleverer layout, such as mixing turned and unturned parts, can sometimes fit more. ScrapMatch does not look for one.
+
+### Cutter and clamps
+
+To cut a part free, the cutter goes around its outside and removes a path as wide as itself. That path has to stay on the piece and off the clamps.
+
+- Space kept at an edge = the bigger of the edge margin and (clamp reach + cutter width). An edge without a clamp counts a reach of 0.
+- Gap between parts = the bigger of the typed gap and the cutter width, because neighbors share one pass.
+- The margin is never added on top. If you want extra room, type a bigger margin.
+- Left, right, top and bottom are the edges of the piece as it is drawn. Clamps go on opposite edges, or on all four.
 
 ### Why turning helps, and why area is not enough
 
@@ -165,7 +180,7 @@ The sample stock is fictional. Only the sizes are stored. Every result is calcul
 
 ### Formulas
 
-- Usable width = piece width − 2 × margin. Height works the same way.
+- Usable width = piece width − 2 × the space kept at the left and right edges. Height works the same way with top and bottom.
 - Piece area used = area of all the parts ÷ whole clear area of the piece. The margin counts as part of the piece.
 - Estimated value = area of all the parts in m² × price per m². Sample: 0.0144 m² × $300 = $4.32.
 
@@ -203,7 +218,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Parts sit square to the edges. No 45° placement.
 - Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches together, like 1' 6".
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
-- The margin is only empty space. It does not know about your cutter, clamps or tabs.
+- It knows the width of your cutter and how far your clamps reach in, and nothing else about the machine. It does not know about clamp height, tool holders, tabs, cutting depth, bed size, or speeds and feeds.
 - After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
 - Measurements can be wrong. The app warns when a fit or a miss is within 2 mm, so you know to measure again.
 

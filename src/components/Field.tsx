@@ -96,6 +96,30 @@ export function MaterialField({ value, onChange, ...shared }: Shared & { value: 
   )
 }
 
+export function SelectField({ value, onChange, options, none, ...shared }: Shared & {
+  value: string
+  onChange: (value: string) => void
+  options: { key: string; label: string }[]
+  /** The words for picking nothing. */
+  none: string
+}) {
+  const { id, error, hint } = shared
+  return (
+    <Wrapper {...shared}>
+      <div className="control">
+        <select id={id} value={value} aria-describedby={describedBy(id, error, hint)} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{none}</option>
+          {options.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Wrapper>
+  )
+}
+
 export function RotationSwitch({ id, checked, onChange }: { id: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="switch" htmlFor={id}>

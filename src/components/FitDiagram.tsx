@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { edgeKey, edgeSpace, edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { layoutDrawing, type Box, type DrawingLayout, type PartBox } from '../domain/layout'
 import { describePlacement } from '../domain/explain'
 import { materialLabel } from '../domain/materials'
@@ -31,7 +32,7 @@ export function FitDiagram({ stock, request, shown, comparing, turning }: Props)
           <Drawing {...{ stock, request, shown, turning, layout }} width={size.width} height={size.height} />
         )}
       </div>
-      {tiny && layout && <EdgeDetail overUm={tiny.overUm} marginUm={request.marginUm} axis={tiny.axis} scale={layout.scale} />}
+      {tiny && layout && <EdgeDetail overUm={tiny.overUm} marginUm={tiny.axis === 'width' ? edgeSpace(request).xUm : edgeSpace(request).yUm} axis={tiny.axis} scale={layout.scale} />}
       <Legend request={request} misfit={placement ? !placement.fits : false} gridMm={layout?.gridMm} />
     </div>
   )
@@ -83,6 +84,9 @@ function Drawing({
         <pattern id={`${id}hatch`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="9" className="d-hatch" />
         </pattern>
+        <pattern id={`${id}clamp`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" className="d-clamp-hatch" />
+        </pattern>
         <pattern id={`${id}over`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
           <line x1="0" y1="0" x2="0" y2="7" className="d-over-hatch" />
         </pattern>
@@ -94,7 +98,13 @@ function Drawing({
         <rect {...rect(layout.stock)} className="d-stock-fill" />
         <rect {...rect(layout.stock)} fill={`url(#${materialPatternId(stock.materialKey)})`} />
         <rect {...rect(layout.stock)} className="d-stock-edge" />
-        {request.marginUm > 0 && <rect {...rect(layout.usable)} className="d-margin" />}
+        {layout.clamps.map((clamp, i) => (
+          <g key={i} data-testid="clamp">
+            <rect {...rect(clamp)} className="d-clamp" />
+            <rect {...rect(clamp)} fill={url('clamp')} />
+          </g>
+        ))}
+        {hasEdgeSpace(request) && <rect {...rect(layout.usable)} className="d-margin" />}
         <DimensionX box={layout.stock} edge={layout.bounds.y} side="above" label={formatLength(stock.widthUm, unit)} tone="stock" />
         <DimensionY box={layout.stock} edge={layout.bounds.x} side="left" label={formatLength(stock.heightUm, unit)} tone="stock" />
       </g>
@@ -157,6 +167,11 @@ function PartLayer({
 
   return (
     <g className={`d-layer ${visible ? 'is-shown' : ''}`} aria-hidden={!visible}>
+      {p.fits &&
+        layout.cutter > 0 &&
+        cells.map((c, i) => (
+          <rect key={i} x={c.x - layout.cutter} y={c.y - layout.cutter} width={c.w + 2 * layout.cutter} height={c.h + 2 * layout.cutter} rx={layout.cutter} className="d-cutter" data-testid="cutter-path" />
+        ))}
       {cells.map((cell, i) => (
         <rect key={i} {...rect(cell)} className={`d-${tone}-fill`} />
       ))}
@@ -355,14 +370,24 @@ function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boo
       <li>
         <span className="swatch swatch-stock" /> Clear area of the piece
       </li>
-      {request.marginUm > 0 && (
+      {hasEdgeSpace(request) && (
         <li>
-          <span className="swatch swatch-margin" /> {formatLength(request.marginUm, unit)} {unit} edge margin
+          <span className="swatch swatch-margin" /> {edgeKey(request, unit)}
+        </li>
+      )}
+      {request.clampUm && (
+        <li>
+          <span className="swatch swatch-clamp" /> Clamps
+        </li>
+      )}
+      {request.cutterUm && !misfit && (
+        <li>
+          <span className="swatch swatch-cutter" /> {formatLength(request.cutterUm, unit)} {unit} cutter path
         </li>
       )}
       {misfit ? (
         <li>
-          <span className="swatch swatch-over" /> Part, past the {request.marginUm > 0 ? 'margin line' : 'edge'}
+          <span className="swatch swatch-over" /> Part, past the {hasEdgeSpace(request) ? `${edgeWord(request)} line` : 'edge'}
         </li>
       ) : (
         <li>

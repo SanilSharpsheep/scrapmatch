@@ -28,6 +28,9 @@ const job = fc.record({
   gap: fc.integer({ min: 0, max: 20 }),
   quantity: fc.integer({ min: 1, max: 30 }),
   allowRotation: fc.boolean(),
+  cutter: fc.integer({ min: 0, max: 13 }),
+  clamp: fc.integer({ min: 0, max: 40 }),
+  clampSides: fc.constantFrom('', 'left-right', 'top-bottom', 'all'),
 })
 type Job = typeof job extends fc.Arbitrary<infer T> ? T : never
 
@@ -36,6 +39,7 @@ const build = (j: Job) => ({
   req: request({
     width: String(j.partW), height: String(j.partH), margin: String(j.margin),
     gap: String(j.gap), quantity: String(j.quantity), allowRotation: j.allowRotation,
+    cutter: String(j.cutter), clamp: String(j.clamp), clampSides: j.clampSides,
   }),
 })
 
@@ -67,6 +71,17 @@ describe('placements', () => {
         const gap = (req.gapUm / 1000) * scale
         const slack = 1e-6 // screen pixels, for floating point only
         expect(cells).toHaveLength(req.quantity)
+        // The path of the cutter around every part stays on the piece and off the clamps.
+        // Worked out here from what was typed, not from the engine's own numbers.
+        const clampX = j.clampSides === 'left-right' || j.clampSides === 'all' ? j.clamp : 0
+        const clampY = j.clampSides === 'top-bottom' || j.clampSides === 'all' ? j.clamp : 0
+        for (const c of cells) {
+          expect((c.x - drawing.stock.x) / scale - j.cutter).toBeGreaterThanOrEqual(clampX - 1e-6)
+          expect((c.y - drawing.stock.y) / scale - j.cutter).toBeGreaterThanOrEqual(clampY - 1e-6)
+          expect((c.x + c.w - drawing.stock.x) / scale + j.cutter).toBeLessThanOrEqual(j.stockW - clampX + 1e-6)
+          expect((c.y + c.h - drawing.stock.y) / scale + j.cutter).toBeLessThanOrEqual(j.stockH - clampY + 1e-6)
+        }
+        if (cells.length > 1) expect(req.gapUm).toBeGreaterThanOrEqual(j.cutter * 1000)
         for (const [i, a] of cells.entries()) {
           expect(a.x).toBeGreaterThanOrEqual(usable.x - slack)
           expect(a.y).toBeGreaterThanOrEqual(usable.y - slack)
@@ -79,7 +94,7 @@ describe('placements', () => {
           }
         }
       }),
-      { numRuns: 1000, seed: 20261227 },
+      { numRuns: 2000, seed: 20261227 },
     )
     expect(fitted).toBeGreaterThan(100) // the generator really does produce fits
   })

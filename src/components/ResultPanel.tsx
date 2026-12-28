@@ -1,5 +1,6 @@
 import { Check, Printer, RotateCw, X } from 'lucide-react'
 import type { Ref } from 'react'
+import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
 import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
 import { materialLabel } from '../domain/materials'
@@ -117,7 +118,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
       <div className="sheet">
         <div className="sheet-drawing">
           <div className="sheet-tools">
-            <StatusChip placement={placement} quantity={request.quantity} margin={request.marginUm > 0} allowed={shown === 0 || request.allowRotation} />
+            <StatusChip placement={placement} quantity={request.quantity} edge={hasEdgeSpace(request) ? edgeWord(request) : undefined} allowed={shown === 0 || request.allowRotation} />
             <div className="mobile-switch">
               <RotationSwitch id="part-rotation-near-drawing" checked={request.allowRotation} onChange={onRotation} />
             </div>
@@ -199,7 +200,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
             <Cell label="Clear area" half="first">
               <span className="mono">{formatSize(stock.widthUm, stock.heightUm, unit)}</span> {unit}
             </Cell>
-            <Cell label="Inside margin" half="second">
+            <Cell label={`Inside ${edgeWord(request)}`} half="second">
               <span className="mono">{formatSize(placement.usableWidthUm, placement.usableHeightUm, unit)}</span> {unit}
             </Cell>
             <Cell label={`${request.quantity > 1 ? 'Each part' : 'Part'}, ${shown === 90 ? 'turned 90°' : 'as entered'}`} half={match && !previewing ? 'first' : undefined}>
@@ -270,17 +271,18 @@ function orientationNote(p: Placement, request: PartRequest): string {
   return p.orientation === 90 && !request.allowRotation ? 'Would fit, rotation is off' : 'Fits'
 }
 
-function StatusChip({ placement: p, quantity, margin, allowed }: {
+function StatusChip({ placement: p, quantity, edge, allowed }: {
   placement: Placement
   quantity: number
-  margin: boolean
+  /** What to call the space at the edges, when there is any. */
+  edge?: string
   allowed: boolean
 }) {
   const unit = useUnit()
   const way = p.orientation === 90 ? 'turned 90°' : 'as entered'
   const good = p.holdsAll && allowed
   const text = !p.fits
-    ? `Doesn't fit ${way}: ${describeShortfall(p, unit)}${margin ? ' after margin' : ''}`
+    ? `Doesn't fit ${way}: ${describeShortfall(p, unit)}${edge ? ` after ${edge}` : ''}`
     : !p.holdsAll
       ? `Only ${p.capacity} of ${quantity} fit ${way}`
       : !allowed

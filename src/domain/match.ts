@@ -1,3 +1,4 @@
+import { edgeSpace } from './cutter'
 import type {
   Match,
   MatchResult,
@@ -19,8 +20,9 @@ export function place(stock: Stock, request: PartRequest, orientation: Orientati
   const turned = orientation === 90
   const partWidthUm = turned ? request.heightUm : request.widthUm
   const partHeightUm = turned ? request.widthUm : request.heightUm
-  const usableWidthUm = stock.widthUm - 2 * request.marginUm
-  const usableHeightUm = stock.heightUm - 2 * request.marginUm
+  const edge = edgeSpace(request)
+  const usableWidthUm = stock.widthUm - 2 * edge.xUm
+  const usableHeightUm = stock.heightUm - 2 * edge.yUm
   const shortWidthUm = Math.max(0, partWidthUm - usableWidthUm)
   const shortHeightUm = Math.max(0, partHeightUm - usableHeightUm)
   // A margin that eats the whole piece leaves nothing to place a part on.

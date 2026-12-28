@@ -495,6 +495,26 @@ main {
   display: none;
 }
 
+/* Cutter and clamps: closed unless wanted. */
+.tooling {
+  border-top: 1px solid var(--line);
+}
+.tooling summary {
+  min-height: 44px;
+  padding-top: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tooling-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 12px;
+}
+.tooling-note {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
 /* First visit */
 .finder-start {
   grid-template-areas: 'form intro' 'form example';
@@ -679,6 +699,12 @@ main {
   height: 0;
   border: 0;
   border-top: 2px dashed var(--ink-soft);
+}
+.swatch-clamp {
+  background: repeating-linear-gradient(135deg, #8b949b 0 3px, #5b646b 3px 5px);
+}
+.swatch-cutter {
+  background: #fff;
 }
 .swatch-part {
   background: var(--teal);
@@ -1010,6 +1036,18 @@ main {
   stroke: var(--ink-soft);
   stroke-width: 1.5;
   stroke-dasharray: 7 4;
+}
+.d-clamp {
+  fill: #8b949b;
+  fill-opacity: 0.85;
+}
+.d-clamp-hatch {
+  stroke: #5b646b;
+  stroke-width: 3;
+}
+.d-cutter {
+  fill: #fff;
+  fill-opacity: 0.85;
 }
 .d-part-fill {
   fill: var(--teal);

@@ -55,6 +55,8 @@ const requestDraft = (r: PartRequest): RequestDraft => ({
   margin: formatMm(r.marginUm),
   gap: formatMm(r.gapUm ?? 0),
   allowRotation: r.allowRotation,
+  ...(r.cutterUm ? { cutter: formatMm(r.cutterUm) } : {}),
+  ...(r.clampUm ? { clamp: formatMm(r.clampUm), clampSides: r.clampSides } : {}),
   price: r.priceCentsPerM2 === undefined ? '' : (r.priceCentsPerM2 / 100).toFixed(2),
 })
 
@@ -221,6 +223,9 @@ function readUse(raw: Raw, piece: Stock): Reuse | undefined {
     gap: text(part.gap),
     allowRotation: part.allowRotation === true,
     price: text(part.price),
+    cutter: text(part.cutter),
+    clamp: text(part.clamp),
+    clampSides: text(part.clampSides),
   })
   if (!id || !stockId || at === undefined || !snapshot.ok || !request.ok) return undefined
   // Compare against the snapshot at the time of the cut, since another

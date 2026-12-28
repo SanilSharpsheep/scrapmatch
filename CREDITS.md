@@ -49,6 +49,10 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
 
+## Added in 1.8
+
+Cutter and clamp space, and its tests, were written by Claude (Anthropic). Claude suggested the feature when asked what would help a CNC machinist, and SanilSharpsheep chose it.
+
 ## Added in 1.7
 
 The login page (a name, team and optional PIN kept in the browser) and its tests were written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.
