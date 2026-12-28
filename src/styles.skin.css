@@ -35,6 +35,8 @@ code {
   position: relative;
   background: var(--steel);
   border-bottom: 0;
+  /* Room for the 4px hazard edge, so it never covers a control. */
+  padding-bottom: 12px;
   color: #f4f1ea;
 }
 .top::after {
@@ -647,6 +649,12 @@ code {
     margin: 0 0 16px;
   }
 }
+/* Common small phones: a slightly smaller name keeps "Add" on the first row beside a touch-sized switch. */
+@media (min-width: 351px) and (max-width: 389px) {
+  .top .brand {
+    font-size: 18px;
+  }
+}
 /* Tablets: a fixed last column keeps used and available rows lined up. */
 @media (min-width: 681px) and (max-width: 1000px) {
   .stock-row {
@@ -697,5 +705,163 @@ code {
   }
   .d-part-edge {
     animation: none;
+  }
+}
+
+/* The 3D rack: the same graphite frame and paper shelf as the flat rack. */
+.stage-canvas {
+  position: relative;
+  height: clamp(260px, 42vh, 440px);
+  overflow: hidden;
+  border-radius: 2px;
+  background: #e9e6dd;
+  touch-action: pan-y;
+}
+.stage-canvas.tall {
+  height: clamp(320px, 65vh, 640px);
+}
+.stage-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink-soft);
+}
+.stage-loading ~ .stage-verdict {
+  display: none;
+}
+.hero-stage figcaption,
+.stage-overlay figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  font-size: 14px;
+}
+.hero-stage figcaption > span,
+.stage-overlay figcaption > span {
+  flex: 1 1 220px;
+}
+.hero-stage .button,
+.stage-overlay .button {
+  color: var(--ink);
+}
+.page > .hero-stage {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--steel);
+  border: 1.5px solid var(--ink);
+  color: #e8e5dd;
+}
+.stage-verdict {
+  color: var(--ink);
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  margin: 0;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  font-size: 15px;
+}
+.drawing-stack {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px;
+  background: var(--steel);
+  color: #e8e5dd;
+  animation: stage-in 0.25s ease-out;
+}
+.stage-overlay .stage-canvas {
+  flex: 1;
+  height: auto;
+  min-height: 220px;
+}
+/* In the status row just above the drawing, clear of its dimension lines. */
+.button.small.stage-open {
+  position: absolute;
+  bottom: 100%;
+  right: 8px;
+  z-index: 2;
+  min-height: 32px;
+  padding-block: 2px;
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
+}
+@media print {
+  .stage-overlay,
+  .stage-open {
+    display: none;
+  }
+}
+
+/* Things worth knowing, in the line under the answer so the drawing keeps its size. */
+.nudge {
+  margin-left: 8px;
+  color: var(--ink);
+}
+.nudge-button {
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* One column: the pictures sit after the form on screen but before it in the page,
+   so nothing in them may take focus. The demo simply plays once there. */
+@media (max-width: 1000px) {
+  .finder-start .hero-stage .button {
+    display: none;
+  }
+}
+
+
+
+/* On a phone the status row is full, so the button follows the drawing's key. */
+@media (max-width: 700px) {
+  .drawing-stack .button.small.stage-open {
+    position: static;
+    align-self: flex-start;
+    margin: 4px 12px 12px;
+    min-height: 44px;
+  }
+}
+
+/* Bigger targets for fingers. */
+@media (pointer: coarse) {
+  .nudge-button {
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) and (min-width: 360px) {
+  .unit-switch label {
+    min-width: 44px;
+  }
+}
+/* A phone on its side: give the photo being measured most of the height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage-scroll {
+    max-height: 80dvh;
   }
 }

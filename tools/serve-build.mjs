@@ -22,7 +22,13 @@ function include(path, type) {
 }
 include('index.html', 'text/html; charset=utf-8')
 include('favicon.svg', 'image/svg+xml')
-const TYPES = { css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' }
+const TYPES = {
+  css: 'text/css',
+  js: 'text/javascript',
+  woff2: 'font/woff2',
+  jpg: 'image/jpeg',
+  glb: 'model/gltf-binary',
+}
 for (const name of readdirSync(new URL('assets/', root))) {
   const type = TYPES[/^[a-zA-Z0-9_-]+\.([a-z0-9]+)$/.exec(name)?.[1]]
   // Say so instead of leaving part of the app missing without a word.

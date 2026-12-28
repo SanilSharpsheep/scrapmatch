@@ -6,6 +6,7 @@ import type { Stock } from '../domain/types'
 import { formatLength, formatSize } from '../domain/inches'
 import { useUnit } from '../lib/unit'
 import { EmptyArt } from './EmptyArt'
+import { RackStage } from '../stage/RackStage'
 import { Rack } from './Rack'
 import { MiniShape } from './MiniShape'
 import { Photo } from './Photo'
@@ -26,7 +27,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
   const [search, setSearch] = useState('')
   const unit = useUnit()
   const [material, setMaterial] = useState('')
-  const [view, setView] = useState<'list' | 'rack'>('list')
+  const [view, setView] = useState<'list' | 'rack' | '3d'>('list')
   const query = search.trim().toLowerCase()
   const sorted = [...stock].sort((a, b) => a.displayId.localeCompare(b.displayId, 'en', { numeric: true }))
   const shown = sorted.filter(
@@ -98,10 +99,10 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
 
           <fieldset className="rack-toggle">
             <legend className="visually-hidden">View</legend>
-            {(['list', 'rack'] as const).map((v) => (
+            {(['list', 'rack', '3d'] as const).map((v) => (
               <label key={v}>
                 <input type="radio" name="inventory-view" value={v} checked={view === v} onChange={() => setView(v)} />
-                {v === 'list' ? 'List' : 'Rack'}
+                {v === 'list' ? 'List' : v === 'rack' ? 'Rack' : '3D'}
               </label>
             ))}
           </fieldset>
@@ -113,6 +114,15 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                 Clear search
               </button>
             </div>
+          ) : view === '3d' ? (
+            <RackStage
+              stock={shown}
+              onList={() => setView('list')}
+              onPick={(id) => {
+                const s = shown.find((x) => x.id === id)
+                if (s) onEdit(s)
+              }}
+            />
           ) : view === 'rack' ? (
             <>
               <Rack

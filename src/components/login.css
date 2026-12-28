@@ -1,0 +1,199 @@
+/* The front door. Words and the live rack on the left, the name tag on the right.
+   On a phone: words, name tag, then the rack. */
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'intro card'
+    'demo card';
+  gap: 16px 40px;
+  align-items: start;
+  padding-top: 12px;
+}
+.login-intro {
+  grid-area: intro;
+}
+.login-intro h1 {
+  font-size: clamp(44px, 6.4vw, 92px);
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.login-intro h1 em {
+  font-style: normal;
+  background: linear-gradient(transparent 62%, var(--scribe) 62% 92%, transparent 92%);
+}
+.login-intro p {
+  margin-top: 12px;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+.login-demo {
+  grid-area: demo;
+  min-width: 0;
+}
+.login-demo .hero-stage {
+  margin-top: 0;
+}
+
+/* A shop tag: hazard edge and a punched hole. */
+.login-card {
+  grid-area: card;
+  padding: 44px 24px 24px;
+  border-top: 6px solid var(--steel);
+}
+.login-card > form {
+  display: grid;
+  gap: 14px;
+}
+.login-card h2 {
+  font-size: 28px;
+  text-transform: uppercase;
+}
+.login-card > form > h2::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--canvas);
+  box-shadow: inset 1px 2px 2px rgb(21 24 27 / 0.25);
+}
+.login-fine {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.login-other {
+  justify-self: start;
+  padding: 0;
+}
+.login-sample {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1.5px dashed var(--line-strong);
+  text-align: center;
+}
+.login-sample p {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      'intro'
+      'card'
+      'demo';
+    gap: 20px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+  .login-card {
+    padding-inline: 16px;
+  }
+}
+.login-sample.first {
+  margin: 0 0 20px;
+  padding: 0 0 20px;
+  border-top: 0;
+  border-bottom: 1.5px dashed var(--line-strong);
+}
+
+/* The person's name in the header. */
+.top .button.who {
+  max-width: 180px;
+}
+.who span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Holds the hidden words, so a long name cannot make the page wider. */
+.who > span {
+  position: relative;
+}
+.profile-form {
+  display: grid;
+  gap: 14px;
+}
+@media (max-width: 1100px) {
+  .top .button.who {
+    width: 44px;
+    padding: 0;
+  }
+  .who span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* On a phone it sits at the end of the row of pages. */
+@media (max-width: 767px) {
+  .top.has-who nav {
+    width: calc(100% - 52px);
+  }
+  .top .button.who {
+    order: 4;
+    border: 0;
+  }
+}
+@media print {
+  .who {
+    display: none;
+  }
+}
+
+/* Holds the units to the right while there are no page links. */
+.top-space {
+  margin-right: auto;
+}
+/* The narrowest phones: the page links give up some space so none slides under the button. */
+@media (max-width: 350px) {
+  .top.has-who nav a {
+    padding: 0 2px;
+    font-size: 14px;
+  }
+}
+
+/* Tablet widths: tighter gaps so "Add piece" stays on one line and the profile button keeps its shape.
+   ".has-who" makes these win whichever order the stylesheets load in. */
+.top .button {
+  white-space: nowrap;
+}
+.top .button.who {
+  flex: none;
+}
+@media (min-width: 451px) and (max-width: 1100px) {
+  /* 8px, because the page links leave 52px for the 44px profile button. */
+  .top.has-who {
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+  .top.has-who nav {
+    gap: 0;
+  }
+  .top.has-who nav a {
+    padding: 0 9px;
+  }
+  .top.has-who .brand {
+    font-size: 22px;
+  }
+}
+/* The narrowest one-row header, where touch screens also get a wider mm / in switch. */
+@media (min-width: 768px) and (max-width: 819px) {
+  .top.has-who nav a {
+    padding: 0 5px;
+  }
+  .top.has-who .brand {
+    gap: 6px;
+    font-size: 20px;
+    letter-spacing: 0.02em;
+  }
+}

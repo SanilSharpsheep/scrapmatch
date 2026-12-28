@@ -30,3 +30,19 @@ export const prefersReducedMotion = (): boolean =>
 export function focusFirstError(form: HTMLElement | null): void {
   requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
 }
+
+/** Moves keyboard focus once the next screen is drawn, for when the button that was pressed goes away. */
+export const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0)
+
+/** True on a phone-sized screen. */
+export function useIsNarrow(maxWidth = 600): boolean {
+  const query = `(max-width: ${maxWidth}px)`
+  return useSyncExternalStore(
+    (notify) => {
+      const list = window.matchMedia(query)
+      list.addEventListener('change', notify)
+      return () => list.removeEventListener('change', notify)
+    },
+    () => window.matchMedia(query).matches,
+  )
+}

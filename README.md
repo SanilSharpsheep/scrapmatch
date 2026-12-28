@@ -12,13 +12,40 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 ## Try it in 30 seconds
 
-1. Press **Try sample project**. The answer is "Check A1 first", using 38.4% of that piece.
+1. Press **Try sample project** (no profile needed). The answer is "Check A1 first", using 38.4% of that piece.
 2. Switch on **Allow 90° rotation**. A 180 mm wide plate does not fit in the 90 mm left inside the margin of a 100 mm wide offcut. Turned, it fits.
 3. The answer is now "Check B2 first", using 72% of a smaller piece. The bigger one stays available.
 4. Press **Show** next to AL-033 to see a piece that misses by 1 mm.
 5. Change the height from 80 to 79. That 1 mm makes AL-033 fit, so the answer moves to C4, with a tight-fit warning.
 
 A link that ends in `#sample` opens the sample directly.
+
+## What changed in 1.7
+
+- A login page. You set up a name tag: your name, team and an optional PIN. It is saved only in this browser and works offline.
+- It is not an account and not real security. Nothing is sent anywhere, lists do not sync, saved pieces are not encrypted, and anyone using the browser can replace the profile.
+- With a PIN, the app asks for it again after you sign out or open it in a new browser session or tab. A forgotten PIN is solved by removing the profile. The saved pieces stay.
+- A list that was already saved in the browser is kept as it is.
+- The sample and scanned QR labels open without a profile.
+- 1.7.1, from tests on emulated phones: photos up to 25 MB are accepted, a failed save with a photo says to remove the photo, two small controls are bigger on touch screens, and the photo window is taller on a phone held sideways. 1.7.2 stops the History link sliding under the profile button at 320 px.
+- 1.7.3, from a review of 1.7.1: on a phone "Try sample project" comes first on the login page, the header edge no longer covers the unit switch, the 3D rack says "No available pieces" when all are used and warns about small labels on a phone, the header fits at 768 px, and keyboard focus is kept after "Remove this profile" and Sign out.
+- 1.7.4: the profile button no longer runs off the edge of a 768 px touch screen, the header takes two rows and not three at 360 px, a long name no longer makes the page slide sideways, focus moves to the message after "Not you?" and back after "Keep it", the Tab key reaches the sample button first on a phone, and removing a profile also clears a half-typed part.
+
+## What changed in 1.6
+
+1.6.1 fixes a review of 1.6.0: the near-miss hint follows inches, keyboard focus stays on the 3D buttons, the drawing is back to its 1.5 size, and the 3D button no longer covers a dimension.
+
+A 3D view of the rack, in the 1.5 look. Matching, sizes and saved data work exactly as before.
+
+- On the first page the sample rack is now 3D: it checks each offcut and says why, turns the part and traces it onto the piece it picked. It loads only once it is on screen. On phones it sits below the form.
+- On a result, **Watch it in 3D** shows the chosen piece coming off the rack with the part traced on it. The measured drawing is still what shows first. Nothing is cut.
+- Inventory has a **3D** view beside List and Rack.
+- The "it fits if you turn it" hint and near misses moved up under the answer.
+- Without WebGL the flat rack and drawings are used. With reduced motion nothing moves.
+- The Start file also serves the pictures and the 3D model.
+- Adds `three` and `@react-three/fiber`, more tests (random-input and automated accessibility scans) and notes for AI coding tools (`AGENTS.md`, `docs/website-workflow.md`).
+
+Checked on Linux with Chrome: lint, type check, 256 unit tests and 50 browser journeys against the build. Not tried: real phones, Safari, Firefox, screen readers, printers.
 
 ## What changed in 1.5
 
@@ -161,6 +188,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 ## Where your data lives
 
 - Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
+- The name, team and PIN from the login page stay in this browser too (`localStorage`). The PIN is not stored as typed, but a short PIN is easy to guess, so treat it as a name tag and not a lock. One browser has one profile and one list.
 - There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
 - When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use is kept and the app says so. Two different pieces with the same ID are never merged. One has to be renamed.
 - "Newest" depends on each device's clock being right.

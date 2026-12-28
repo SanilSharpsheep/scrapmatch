@@ -1,4 +1,4 @@
-import { addPiece, expect, fillPart, fillPiece, heading, PART, PLATE, test } from './helpers'
+import { addPiece, expect, fillPart, fillPiece, heading, PART, PLATE, test, setProfile } from './helpers'
 
 /** A real image made in the browser, so no photo files live in the project. */
 const makeImage = (page: import('@playwright/test').Page, width: number, height: number) =>
@@ -95,8 +95,8 @@ test('bad entries and bad photos explain themselves and keep other input', async
   await expect(page.getByText('That file type is not supported. Use a JPEG, PNG or WebP photo.')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
   await expect(page.getByText('That file could not be opened as a photo. Choose another one.')).toBeVisible()
-  await page.locator('input[type=file]').setInputFiles({ name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) })
-  await expect(page.getByText('That photo is larger than 8 MB. Choose a smaller one.')).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles({ name: 'big.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(25 * 1024 * 1024 + 1) })
+  await expect(page.getByText('That photo is larger than 25 MB. Choose a smaller one.')).toBeVisible()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByLabel('Clear width')).toBeFocused()
   await expect(page.getByText('Enter a number above 0.')).toBeVisible()
@@ -208,6 +208,7 @@ test('a failed save keeps the form open with everything typed', async ({ page })
 test('pieces measured on a phone reach a computer through a file', async ({ page, browser, baseURL }) => {
   // The phone and the computer are separate browsers with separate storage.
   const phone = await (await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } })).newPage()
+  await phone.addInitScript(setProfile)
   await phone.goto('/')
   await phone.getByRole('button', { name: 'Add my first piece' }).click()
   await fillPiece(phone, PLATE)
@@ -326,6 +327,7 @@ test('a scanned label shows the piece on a phone that has never seen it', async 
 
   const link = '/#piece?id=AL-001&m=aluminum-6061-t6&t=3.175&w=100&h=200&b=Rack+B+%2F+Bin+2'
   const phone = await (await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } })).newPage()
+  await phone.addInitScript(setProfile)
   await phone.goto(link)
   await expect(phone.getByRole('heading', { name: 'AL-001' })).toBeVisible()
   await expect(phone.getByText('Belongs in Rack B / Bin 2')).toBeVisible()
@@ -558,6 +560,7 @@ test('deleting the last piece can be shared and reviewed before it takes effect'
   }
   const other = await browser.newContext({ baseURL })
   const tablet = await other.newPage()
+  await tablet.addInitScript(setProfile)
   await tablet.goto('/#inventory')
   const input = tablet.getByLabel('ScrapMatch file')
   await input.setInputFiles(await save())
@@ -612,3 +615,19 @@ for (const width of [1440, 390]) {
     expect(problems).toEqual([])
   })
 }
+
+test('the 3D rack says so when every piece is used', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page)
+  await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
+  await fillPart(page, PART)
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  await page.getByRole('button', { name: 'Allow rotation to unlock 1 more piece' }).click()
+  await page.getByRole('button', { name: 'Mark as used' }).click()
+  await page.getByRole('button', { name: 'Yes, mark as used' }).click()
+  await page.getByRole('link', { name: 'Inventory' }).click()
+  await page.getByLabel('3D', { exact: true }).check()
+  await expect(page.getByRole('heading', { name: 'No available pieces' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show List view' }).click()
+  await expect(page.getByLabel('List', { exact: true })).toBeChecked()
+})

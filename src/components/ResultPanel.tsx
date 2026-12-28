@@ -3,12 +3,13 @@ import type { Ref } from 'react'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
 import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
 import { materialLabel } from '../domain/materials'
-import type { Match, Orientation, PartRequest, Placement, SizeRejection } from '../domain/types'
+import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
 import { formatLength, formatSize } from '../domain/inches'
 import { formatPercent, formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
+import { CutOverlay } from '../stage/CutOverlay'
 import { FitDiagram } from './FitDiagram'
 
 export interface ViewState {
@@ -21,6 +22,9 @@ export interface ViewState {
 interface Props {
   headingRef: Ref<HTMLHeadingElement>
   request: PartRequest
+  inventory: Stock[]
+  /** Every piece that fits, so the 3D view can light them. */
+  fitIds: string[]
   /** Either a piece that fits, or a near miss being looked at. */
   subject: Match | SizeRejection
   /** 0 for the best match. */
@@ -29,6 +33,8 @@ interface Props {
   total: number
   /** The next bigger piece that also fits, if there is one. */
   keeps?: Match
+  /** Other things worth knowing, shown right under the answer. */
+  nudges?: React.ReactNode
   priceSource: string
   /** Set when the search used a piece's thickness in place of the typed one. */
   thicknessNote?: string
@@ -41,7 +47,7 @@ interface Props {
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, thicknessNote, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, nudges, priceSource, thicknessNote, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -75,8 +81,10 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
             {total === 1 ? 'The only piece that fits.' : rank === 0 ? 'Smallest piece that fits.' : 'A smaller piece also fits.'}
             {keeps &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
+            {nudges}
           </p>
         )}
+        {!match && nudges && <p className="quiet">{nudges}</p>}
         {thicknessNote && (
           <p className="notice notice-warning result-note" data-testid="thickness-note">
             {thicknessNote}
@@ -114,13 +122,24 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
               <RotationSwitch id="part-rotation-near-drawing" checked={request.allowRotation} onChange={onRotation} />
             </div>
           </div>
-          <FitDiagram
-            stock={stock}
-            request={request}
-            shown={shown}
-            comparing={view !== null}
-            turning={view?.turning ?? false}
-          />
+          <div className="drawing-stack">
+            <FitDiagram
+              stock={stock}
+              request={request}
+              shown={shown}
+              comparing={view !== null}
+              turning={view?.turning ?? false}
+            />
+            {match && (
+              <CutOverlay
+                stock={inventory}
+                match={match}
+                request={request}
+                fitIds={fitIds}
+                paused={view !== null || previewing}
+              />
+            )}
+          </div>
           {canTurn && (
             <div className="compare">
               <fieldset>

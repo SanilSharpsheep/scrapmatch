@@ -1,11 +1,25 @@
 import { expect, test as base, type Page } from '@playwright/test'
 
+/** Runs in the page: a fictional profile, unless one is there already. */
+export const setProfile = () => {
+  if (!localStorage.getItem('scrapmatch.profile')) localStorage.setItem('scrapmatch.profile', '{"name":"Alex","team":"Test team"}')
+}
+
 /** Every journey fails if the page logs an error, throws, or calls another site. */
-export const test = base.extend<{ watch: void }>({
+export const test = base.extend<{ watch: void; signedIn: boolean }>({
+  /** Most journeys start past the login page. The login journeys turn this off. */
+  signedIn: [true, { option: true }],
+  context: async ({ context, signedIn }, provide) => {
+    if (signedIn) await context.addInitScript(setProfile)
+    await provide(context)
+  },
   watch: [
     async ({ page, baseURL }, use) => {
       const problems: string[] = []
       page.on('console', (m) => {
+        // Software WebGL in a headless browser notes its own speed when the trace takes a
+        // screenshot of the 3D rack. That one driver message is not from the app.
+        if (m.text().includes('GL Driver Message (OpenGL, Performance,')) return
         if (m.type() === 'error' || m.type() === 'warning') problems.push(`console: ${m.text()}`)
       })
       page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))

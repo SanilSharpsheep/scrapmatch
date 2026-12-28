@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { explainBorrowedThickness, explainMatch } from '../domain/explain'
+import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
 import { lengthText, type Unit } from '../domain/inches'
-import { areaOf, canDraw, defaultOrientation, findMatches, roomAcrossPieces } from '../domain/match'
+import { areaOf, canDraw, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { prefersReducedMotion } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
-import { SAMPLE_REQUEST, sampleInventory } from '../data/sample'
+import { HeroStage } from '../stage/HeroStage'
 import { ExampleFigure } from './ExampleFigure'
 import { Rack } from './Rack'
 import { MatchList } from './MatchList'
@@ -39,8 +39,8 @@ interface Props {
 }
 
 /** How long the "doesn't fit" view holds before the part is shown turned. */
-const HOLD_MS = 1500
-const TURN_MS = 1000
+const HOLD_MS = 1100
+const TURN_MS = 800
 
 export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onUse }: Props) {
   const { draft, submitted, attempted, selectedId } = finder
@@ -75,7 +75,10 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   }
 
   useEffect(() => {
-    if (focusResult > 0) heading.current?.focus()
+    if (focusResult === 0 || !heading.current) return
+    heading.current.focus()
+    // On a phone the form sits above the answer, so bring the answer to the top.
+    if (window.matchMedia('(max-width: 700px)').matches) heading.current.scrollIntoView({ block: 'start' })
   }, [focusResult])
 
   const change = (update: Partial<RequestDraft>, borrowed?: Finder['borrowed']) => {
@@ -151,7 +154,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               {inventory.length === 0 ? 'Add my first piece' : 'Add a piece'}
             </button>
           </div>
-          <IntroRack />
+          <HeroStage />
           {inventory.length > 0 && (
             <p className="quiet">
               {available === 1 ? '1 piece is' : `${available} pieces are`} available in your inventory.
@@ -169,6 +172,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const lender = finder.borrowed && inventory.find((s) => s.id === finder.borrowed?.stockId && s.thicknessUm === request?.thicknessUm)
   const thicknessNote =
     lender && finder.borrowed && explainBorrowedThickness(lender.displayId, lender.thicknessUm, finder.borrowed.typedUm, unit)
+  const nearMiss = result?.rejections.find((r) => isNearMiss(r))
   const rank = result && subject?.kind === 'match' ? result.matches.indexOf(subject) : 0
   const keeps =
     result && subject?.kind === 'match'
@@ -201,10 +205,37 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             <ResultPanel
               headingRef={heading}
               request={request}
+              inventory={inventory}
+              fitIds={result.matches.map((m) => m.stock.id)}
               subject={subject}
               rank={rank}
               total={result.matches.length}
               keeps={keeps}
+              nudges={
+                result.matches.length > 0 && (
+                  <>
+                    {result.unlockedByRotation > 0 && (
+                      <span className="nudge">
+                        <span>{plural(result.unlockedByRotation, 'more piece fits', 'more pieces fit')} if the part can be turned.</span>{' '}
+                        <button type="button" className="nudge-button" onClick={() => change({ allowRotation: true })}>
+                          Allow rotation
+                        </button>
+                      </span>
+                    )}
+                    {nearMiss?.reason === 'size' && nearMiss.stock.id !== subject.stock.id && (
+                      <span className="nudge nudge-near">
+                        <span>
+                          {nearMiss.stock.displayId} in {nearMiss.stock.bin} is only {describeShortfall(nearMiss.closest, unit)}. Measure it
+                          again if it matters.
+                        </span>{' '}
+                        <button type="button" className="nudge-button" onClick={() => showFromList(nearMiss.stock.id)}>
+                          See the miss
+                        </button>
+                      </span>
+                    )}
+                  </>
+                )
+              }
               priceSource={sample && draft.price === samplePrice ? 'sample price' : 'your price'}
               thicknessNote={thicknessNote}
               view={view}
@@ -230,14 +261,6 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             onAdd={onAdd}
             onSample={sample ? undefined : onSample}
           />
-        )}
-        {request && result && result.matches.length > 0 && result.unlockedByRotation > 0 && (
-          <p className="notice notice-hint">
-            <span>{plural(result.unlockedByRotation, 'more piece fits', 'more pieces fit')} if the part can be turned.</span>
-            <button type="button" className="button small" onClick={() => change({ allowRotation: true })}>
-              Allow rotation
-            </button>
-          </p>
         )}
         {request && result && inventory.some((s) => s.status === 'available') && (
           <section className="panel rack-panel" aria-label="Your rack">
@@ -330,17 +353,3 @@ function NoMatch({ headingRef, result, quantity, thicknessNote, inventory, onAll
 }
 
 /** A first look at the idea: the sample rack with the offcut that fits the sample part lit up. */
-function IntroRack() {
-  const { stock, result } = useMemo(() => {
-    const stock = sampleInventory()
-    const parsed = validateRequest({ ...SAMPLE_REQUEST, allowRotation: true })
-    return { stock, result: parsed.ok ? findMatches(stock, parsed.value) : undefined }
-  }, [])
-  if (!result) return null
-  return (
-    <figure className="intro-rack">
-      <p>Sample rack: the lit pieces fit the sample plate</p>
-      <Rack stock={stock} result={result} label="Sample rack, drawn to scale. Fictional pieces." />
-    </figure>
-  )
-}

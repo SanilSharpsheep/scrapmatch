@@ -48,3 +48,18 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | Screen recordings and the silent captioned video | Claude, recorded from the app with a scripted mouse pointer |
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
+
+## Added in 1.7
+
+The login page (a name, team and optional PIN kept in the browser) and its tests were written by Claude (Anthropic) at Harshit's request.
+
+## Added in 1.6
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| three | 0.182.0 | MIT | Drawing the 3D rack (ships in the app) |
+| @react-three/fiber | 9.8.2 | MIT | Using three.js from React (ships in the app) |
+| fast-check | 5 | MIT | Random-input tests (tests only) |
+| @axe-core/playwright | 4 | MPL-2.0 | Automated accessibility scans (tests only) |
+
+The material pictures on the 3D rack (`src/assets/tex-*.jpg`) were generated with Canva's AI image tools. The 3D laser head was built in code by Claude. Details are in `src/assets/assets.md`. The 1.6 code was written by Claude (Anthropic), working from Harshit's direction.
