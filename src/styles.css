@@ -495,6 +495,26 @@ main {
   display: none;
 }
 
+/* Cutter and clamps: closed unless wanted. */
+.tooling {
+  border-top: 1px solid var(--line);
+}
+.tooling summary {
+  min-height: 44px;
+  padding-top: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tooling-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 12px;
+}
+.tooling-note {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
 /* First visit */
 .finder-start {
   grid-template-areas: 'form intro' 'form example';
@@ -679,6 +699,12 @@ main {
   height: 0;
   border: 0;
   border-top: 2px dashed var(--ink-soft);
+}
+.swatch-clamp {
+  background: repeating-linear-gradient(135deg, #8b949b 0 3px, #5b646b 3px 5px);
+}
+.swatch-cutter {
+  background: #fff;
 }
 .swatch-part {
   background: var(--teal);
@@ -1011,6 +1037,29 @@ main {
   stroke-width: 1.5;
   stroke-dasharray: 7 4;
 }
+.d-clamp {
+  fill: #8b949b;
+  fill-opacity: 0.85;
+}
+.d-clamp-hatch {
+  stroke: #5b646b;
+  stroke-width: 3;
+}
+.d-cutter {
+  fill: #fff;
+  fill-opacity: 0.85;
+}
+.d-zero path {
+  fill: var(--ink);
+}
+.d-zero-back {
+  fill: #fff;
+}
+.d-zero-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
 .d-part-fill {
   fill: var(--teal);
   fill-opacity: 0.92;
@@ -1170,7 +1219,7 @@ main {
 }
 .filters {
   display: grid;
-  grid-template-columns: 2fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr auto;
   gap: 12px 16px;
   align-items: end;
   margin-bottom: 16px;
@@ -2006,6 +2055,8 @@ main {
   }
   .pick-slip {
     display: block;
+    font-size: 14px;
+    line-height: 1.4;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -2014,7 +2065,7 @@ main {
     margin-bottom: 8px;
   }
   .pick-slip p {
-    margin: 8px 0;
+    margin: 6px 0;
   }
   .slip-sample {
     display: inline-block;
@@ -2028,13 +2079,43 @@ main {
     margin: 8px 0;
     border: 1px solid var(--line-strong);
   }
+  .pick-slip dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
   .pick-slip dl div {
     display: grid;
-    grid-template-columns: 160px 1fr;
-    padding: 4px 0;
+    grid-template-columns: 104px 1fr;
+    padding: 3px 0;
     border-bottom: 1px solid var(--line);
   }
   .pick-slip dt {
     font-weight: 600;
+  }
+  .slip-setup {
+    margin-top: 12px;
+    border-top: 2px solid var(--ink);
+  }
+  .slip-setup h2 {
+    margin: 8px 0 0;
+    font-size: 20px;
+    break-after: avoid;
+  }
+  .slip-setup ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .slip-setup li {
+    padding: 2px 0;
+    break-inside: avoid;
+  }
+  .slip-positions {
+    font-family: var(--mono);
+  }
+  .slip-positions.many {
+    columns: 3 190px;
+    font-size: 13px;
   }
 }

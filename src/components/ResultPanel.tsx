@@ -1,14 +1,17 @@
 import { Check, Printer, RotateCw, X } from 'lucide-react'
 import type { Ref } from 'react'
+import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
 import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
 import { materialLabel } from '../domain/materials'
-import type { Match, Orientation, PartRequest, Placement, SizeRejection } from '../domain/types'
+import type { Zero } from '../domain/setup'
+import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
 import { formatLength, formatSize } from '../domain/inches'
 import { formatPercent, formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
+import { CutOverlay } from '../stage/CutOverlay'
 import { FitDiagram } from './FitDiagram'
 
 export interface ViewState {
@@ -21,6 +24,9 @@ export interface ViewState {
 interface Props {
   headingRef: Ref<HTMLHeadingElement>
   request: PartRequest
+  inventory: Stock[]
+  /** Every piece that fits, so the 3D view can light them. */
+  fitIds: string[]
   /** Either a piece that fits, or a near miss being looked at. */
   subject: Match | SizeRejection
   /** 0 for the best match. */
@@ -29,9 +35,18 @@ interface Props {
   total: number
   /** The next bigger piece that also fits, if there is one. */
   keeps?: Match
+  /** With rotation off, the smaller piece that turning the part would allow. */
+  turnFor?: Match
+  /** Space beside the part, when it is small and nobody has said how wide the cutter is. */
+  cutterRoomUm?: number
+  onCutter: () => void
+  /** Other things worth knowing, shown right under the answer. */
+  nudges?: React.ReactNode
   priceSource: string
   /** Set when the search used a piece's thickness in place of the typed one. */
   thicknessNote?: string
+  /** Marks the corner the setup sheet measures from. */
+  zero?: Zero
   view: ViewState | null
   onView: (orientation: Orientation) => void
   onReplay: () => void
@@ -41,7 +56,7 @@ interface Props {
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, subject, rank, total, keeps, priceSource, thicknessNote, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -63,20 +78,34 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
               <Check size={18} aria-hidden="true" /> Mark as used
             </button>
             <button type="button" className="button" disabled={previewing} onClick={() => window.print()}>
-              <Printer size={18} aria-hidden="true" /> Print pick slip
+              <Printer size={18} aria-hidden="true" /> Print setup sheet
             </button>
           </div>
         )}
         <p className="why">
           {subject.kind === 'match' ? explainMatch(subject, request, unit) : explainRejection(subject, request, unit)}
         </p>
+        {turnFor && (
+          <div className="notice turn-offer" data-testid="turn-offer">
+            <p>
+              <strong>A smaller piece fits if you turn the part.</strong> {turnFor.stock.displayId} in {turnFor.stock.bin} would be{' '}
+              {formatPercent(turnFor.utilization)} used, and {stock.displayId} stays whole.
+            </p>
+            <button type="button" className="button" onClick={() => onRotation(true)}>
+              <RotateCw size={18} aria-hidden="true" /> Allow rotation
+            </button>
+          </div>
+        )}
         {match && (
           <p className="quiet">
-            {total === 1 ? 'The only piece that fits.' : rank === 0 ? 'Smallest piece that fits.' : 'A smaller piece also fits.'}
-            {keeps &&
+            {/* The offer above already compares the pieces, so it takes the place of this line. */}
+            {rank > 0 ? 'A smaller piece also fits.' : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
+            {nudges}
           </p>
         )}
+        {!match && nudges && <p className="quiet">{nudges}</p>}
         {thicknessNote && (
           <p className="notice notice-warning result-note" data-testid="thickness-note">
             {thicknessNote}
@@ -91,6 +120,16 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
           <p className="notice notice-warning result-note" data-testid="tight">
             {explainTight(match, unit)}
           </p>
+        )}
+        {cutterRoomUm !== undefined && (
+          <div className="notice notice-warning result-note cutter-hint" data-testid="cutter-hint">
+            <p>
+              Only {formatLength(cutterRoomUm, unit)} {unit} beside the part for a cutter. Add its size to check that it fits.
+            </p>
+            <button type="button" className="button small" onClick={onCutter}>
+              Add cutter size
+            </button>
+          </div>
         )}
         {subject.kind === 'rejection' && isNearMiss(subject) && (
           <p className="notice notice-warning result-note" data-testid="near-miss">
@@ -109,18 +148,30 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
       <div className="sheet">
         <div className="sheet-drawing">
           <div className="sheet-tools">
-            <StatusChip placement={placement} quantity={request.quantity} margin={request.marginUm > 0} allowed={shown === 0 || request.allowRotation} />
+            <StatusChip placement={placement} quantity={request.quantity} edge={hasEdgeSpace(request) ? edgeWord(request) : undefined} allowed={shown === 0 || request.allowRotation} />
             <div className="mobile-switch">
               <RotationSwitch id="part-rotation-near-drawing" checked={request.allowRotation} onChange={onRotation} />
             </div>
           </div>
-          <FitDiagram
-            stock={stock}
-            request={request}
-            shown={shown}
-            comparing={view !== null}
-            turning={view?.turning ?? false}
-          />
+          <div className="drawing-stack">
+            <FitDiagram
+              stock={stock}
+              request={request}
+              shown={shown}
+              zero={match && zero}
+              comparing={view !== null}
+              turning={view?.turning ?? false}
+            />
+            {match && (
+              <CutOverlay
+                stock={inventory}
+                match={match}
+                request={request}
+                fitIds={fitIds}
+                paused={view !== null || previewing}
+              />
+            )}
+          </div>
           {canTurn && (
             <div className="compare">
               <fieldset>
@@ -180,7 +231,7 @@ export function ResultPanel({ headingRef, request, subject, rank, total, keeps, 
             <Cell label="Clear area" half="first">
               <span className="mono">{formatSize(stock.widthUm, stock.heightUm, unit)}</span> {unit}
             </Cell>
-            <Cell label="Inside margin" half="second">
+            <Cell label={`Inside ${edgeWord(request)}`} half="second">
               <span className="mono">{formatSize(placement.usableWidthUm, placement.usableHeightUm, unit)}</span> {unit}
             </Cell>
             <Cell label={`${request.quantity > 1 ? 'Each part' : 'Part'}, ${shown === 90 ? 'turned 90°' : 'as entered'}`} half={match && !previewing ? 'first' : undefined}>
@@ -251,17 +302,18 @@ function orientationNote(p: Placement, request: PartRequest): string {
   return p.orientation === 90 && !request.allowRotation ? 'Would fit, rotation is off' : 'Fits'
 }
 
-function StatusChip({ placement: p, quantity, margin, allowed }: {
+function StatusChip({ placement: p, quantity, edge, allowed }: {
   placement: Placement
   quantity: number
-  margin: boolean
+  /** What to call the space at the edges, when there is any. */
+  edge?: string
   allowed: boolean
 }) {
   const unit = useUnit()
   const way = p.orientation === 90 ? 'turned 90°' : 'as entered'
   const good = p.holdsAll && allowed
   const text = !p.fits
-    ? `Doesn't fit ${way}: ${describeShortfall(p, unit)}${margin ? ' after margin' : ''}`
+    ? `Doesn't fit ${way}: ${describeShortfall(p, unit)}${edge ? ` after ${edge}` : ''}`
     : !p.holdsAll
       ? `Only ${p.capacity} of ${quantity} fit ${way}`
       : !allowed

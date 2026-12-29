@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkPiece, findMatches } from '../src/domain/match'
+import { availableThicknesses, checkPiece, findMatches } from '../src/domain/match'
 import type { PartRequest, Stock } from '../src/domain/types'
 import { piece, request } from './helpers'
 
@@ -151,5 +151,19 @@ describe('rules that must hold for any input', () => {
       if (off.kind === 'match') expect(on.kind).toBe('match')
       else if (off.reason === 'size') expect(off.rotationWouldFit).toBe(on.kind === 'match')
     }
+  })
+})
+
+describe('thicknesses on offer', () => {
+  it('lists available pieces of one material by thickness, thinnest first', () => {
+    const stock = [
+      piece(250, 150, { id: 'a', thicknessUm: 3175 }),
+      piece(250, 150, { id: 'b', thicknessUm: 1588 }),
+      piece(250, 150, { id: 'c', thicknessUm: 3175 }),
+      piece(250, 150, { id: 'd', thicknessUm: 2000, materialKey: 'acrylic' }),
+      piece(250, 150, { id: 'e', thicknessUm: 6350, status: 'used' }),
+    ]
+    const found = availableThicknesses(stock, 'aluminum-6061-t6')
+    expect(found.map((t) => [t.thicknessUm, t.count])).toEqual([[1588, 1], [3175, 2]])
   })
 })

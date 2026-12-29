@@ -1,5 +1,6 @@
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_FILE_BYTES = 8 * 1024 * 1024
+// Large phone photos pass 8 MB. The pixel limits below are what protect memory.
+const MAX_FILE_BYTES = 25 * 1024 * 1024
 const MAX_SOURCE_SIDE = 12_000
 const MAX_SOURCE_PIXELS = 60_000_000
 const MAX_THUMBNAIL_SIDE = 1200
@@ -12,7 +13,7 @@ async function drawPhoto(file: File, maxSide: number): Promise<HTMLCanvasElement
     throw new PhotoProblem('That file type is not supported. Use a JPEG, PNG or WebP photo.')
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new PhotoProblem('That photo is larger than 8 MB. Choose a smaller one.')
+    throw new PhotoProblem('That photo is larger than 25 MB. Choose a smaller one.')
   }
   const url = URL.createObjectURL(file)
   try {

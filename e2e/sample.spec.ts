@@ -8,7 +8,7 @@ test('sample journey: rotate, compare, use, undo, reset', async ({ page }) => {
   await expect(textVersion(page)).toHaveText(
     'AL-021 in A1. The part as entered is 180 × 80 mm and the usable area is 240 × 140 mm inside the margin. It fits.',
   )
-  await expect(page.getByText('1 more piece fits if the part can be turned.')).toBeVisible()
+  await expect(page.getByTestId('turn-offer')).toContainText('A smaller piece fits if you turn the part.')
 
   // Turning rotation on first shows the miss, then the fit. No false fit between.
   await rotation(page).check()
@@ -126,12 +126,12 @@ test('changing the part by 1 mm moves the answer and warns about the tight fit',
   await expect(page.getByTestId('tight')).toContainText('0 mm to spare in width')
 })
 
-test('the pick slip prints the selected piece, fully drawn', async ({ page }) => {
+test('the setup sheet prints the selected piece, fully drawn', async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => document.body.setAttribute('data-printed', 'yes')
   })
   await openSample(page)
-  await page.getByRole('button', { name: 'Print pick slip' }).click()
+  await page.getByRole('button', { name: 'Print setup sheet' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes')
   await page.emulateMedia({ media: 'print' })
   const slip = page.locator('.pick-slip')
@@ -217,6 +217,13 @@ test('the inventory can be shown as a rack drawn to scale', async ({ page }) => 
 })
 
 test('the first page rack is a picture, and its heading touches the top of the page', async ({ page }) => {
+  // Without WebGL the first page shows the flat rack. With it, a 3D one (tested below).
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type === 'webgl2' ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest)
+    } as typeof original
+  })
   await page.goto('/')
   await expect(page.locator('.intro-rack .rack-piece')).toHaveCount(5)
   await expect(page.locator('.intro-rack button:not([disabled])')).toHaveCount(0)
@@ -234,7 +241,7 @@ test('on a phone the form comes before the pictures, and the tab order matches',
   expect(form).toBeLessThan(844)
   await page.getByRole('button', { name: 'Add my first piece' }).focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByLabel('Part name')).toBeFocused()
+  await expect(page.getByLabel('Part name')).toBeFocused() // still the first stop after the buttons
 })
 
 test('the bin label only sits above an answer that names a bin', async ({ page }) => {
@@ -244,4 +251,37 @@ test('the bin label only sits above an answer that names a bin', async ({ page }
   await page.getByRole('region', { name: /^Your rack/ }).getByRole('button', { name: /AL-014 in B2/ }).click()
   await expect(heading(page)).toHaveText("AL-014 doesn't fit")
   expect(await label()).not.toContain('BIN')
+})
+
+test('the drawing shows first, and the 3D preview opens only when asked', async ({ page }) => {
+  await openSample(page)
+  await expect(page.locator('.stage-overlay')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Watch it in 3D' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Show drawing' })).toBeFocused()
+  await expect(page.locator('.stage-overlay canvas')).toBeVisible()
+  await expect(page.getByText('3D preview, nothing is cut.')).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.stage-overlay')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Watch it in 3D' })).toBeFocused()
+})
+
+test('the first page acts out the engine answer in 3D, in the chosen unit', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.intro-rack canvas')).toBeVisible()
+  const verdict = page.locator('.stage-verdict')
+  await expect(verdict).toContainText('AL-014 in B2: 180 × 80 mm part turned 90°, uses 72%', { timeout: 15_000 })
+  await page.getByRole('radio', { name: 'in, inches' }).check({ force: true })
+  await expect(verdict).toContainText(/in part turned 90°/)
+  await expect(verdict).not.toContainText('mm')
+})
+
+test('the near-miss hint under the answer follows the chosen unit', async ({ page }) => {
+  await openSample(page)
+  await rotation(page).check()
+  await expect(page.getByTestId('fit-status')).toHaveText('Fits turned 90°')
+  await expect(page.locator('.nudge-near')).toContainText('1 mm too narrow')
+  await page.getByRole('radio', { name: 'in, inches' }).check({ force: true })
+  await expect(page.locator('.nudge-near')).toContainText(' in too narrow')
+  await expect(page.locator('.nudge-near')).not.toContainText('mm')
 })

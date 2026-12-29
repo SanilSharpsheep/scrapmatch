@@ -23,7 +23,7 @@ Used only while developing:
 | oxlint | 1.98.0 | MIT | Code style checks |
 | @types/node, @types/react, @types/react-dom | 26.6.12, 19.3.4, 19.3.0 | MIT | Type information |
 
-The project started from the official Vite `react-ts` starter. Its demo page, styles and images were removed. The config files and the line that starts React come from it. axe-core (MPL-2.0) was run once as an outside check and is not part of the project.
+The project started from the official Vite `react-ts` starter. Its demo page, styles and images were removed. The config files and the line that starts React come from it. axe-core (MPL-2.0) was first run once as an outside check. Since 1.6 it is part of the tests, but not of the app.
 
 ## Pictures and fonts
 
@@ -48,3 +48,26 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | Screen recordings and the silent captioned video | Claude, recorded from the app with a scripted mouse pointer |
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
+
+## Added in 1.10
+
+A teammate reviewed the app with Claude's help and suggested the changes. The code and its tests were written by Claude (Anthropic). The 1.10.1 fixes came from a Claude agent trying the app without knowing it.
+
+## Added in 1.8 and 1.9
+
+Cutter and clamp space, the setup sheet, and their tests were written by Claude (Anthropic). Claude suggested both when asked what would help a CNC machinist, and SanilSharpsheep chose them.
+
+## Added in 1.7
+
+The login page (a name, team and optional PIN kept in the browser) and its tests were written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.
+
+## Added in 1.6
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| three | 0.182.0 | MIT | Drawing the 3D rack (ships in the app) |
+| @react-three/fiber | 9.8.2 | MIT | Using three.js from React (ships in the app) |
+| fast-check | 5 | MIT | Random-input tests (tests only) |
+| @axe-core/playwright | 4 | MPL-2.0 | Automated accessibility scans (tests only) |
+
+The material pictures on the 3D rack (`src/assets/tex-*.jpg`) were generated with Canva's AI image tools. The 3D laser head was built in code by Claude. Details are in `src/assets/assets.md`. The 1.6 code was written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.

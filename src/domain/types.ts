@@ -42,6 +42,9 @@ export type StockInput = Pick<
   'displayId' | 'materialKey' | 'thicknessUm' | 'widthUm' | 'heightUm' | 'bin' | 'photo' | 'sizeFrom'
 >
 
+/** Which edges of the piece the clamps sit on, as the piece is drawn. */
+export type ClampSides = 'left-right' | 'top-bottom' | 'all'
+
 export interface PartRequest {
   partName: string
   materialKey: MaterialKey
@@ -50,10 +53,15 @@ export interface PartRequest {
   heightUm: number
   /** How many identical parts are needed from one piece. */
   quantity: number
-  /** Space to leave between neighboring parts. Only matters above one part. */
+  /** Space to leave between neighboring parts, never less than the cutter. Only matters above one part. */
   gapUm: number
-  /** Empty space to keep at every edge of the stock. */
+  /** Empty space to keep at every edge of the stock. The cutter and clamps can ask for more: see edgeSpace. */
   marginUm: number
+  /** Width of the path the cutter removes. Left out when nobody said. */
+  cutterUm?: number
+  /** How far the clamps reach in from the edges they sit on. Always set together with clampSides. */
+  clampUm?: number
+  clampSides?: ClampSides
   allowRotation: boolean
   /** Whole US cents per square meter. undefined means "unknown", 0 is a real price. */
   priceCentsPerM2?: number

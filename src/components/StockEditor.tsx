@@ -1,10 +1,10 @@
 import { Camera, Ruler, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { makeThumbnail, PHOTO_TYPES, PhotoProblem } from '../data/photo'
 import { StoreProblem } from '../data/rules'
 import { formatLength, formatSize, lengthText } from '../domain/inches'
 import { isMaterialKey, materialLabel, nextDisplayId } from '../domain/materials'
-import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, validateStock, type Errors, type StockDraft } from '../domain/request'
+import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, maybeMillimeters, sameLocation, validateStock, type Errors, type StockDraft } from '../domain/request'
 import type { Reuse, Stock, StockInput } from '../domain/types'
 import { focusFirstError } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
@@ -19,12 +19,15 @@ interface Props {
   /** Set when adding what was left after a cut. */
   leftoverOf?: Reuse
   takenIds: string[]
+  /** Places already in use, to suggest and to match spelling with. */
+  locations: string[]
   note?: string
-  onSave: (input: StockInput) => Promise<void>
+  /** another is true for Save and add another, which keeps the dialog open. */
+  onSave: (input: StockInput, another?: boolean) => Promise<void>
   onClose: () => void
 }
 
-export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose }: Props) {
+export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSave, onClose }: Props) {
   const unit = useUnit()
   const [draft, setDraft] = useState<StockDraft>(() => ({
     unit,
@@ -56,6 +59,13 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
   const [errors, setErrors] = useState<Errors<StockDraft>>({})
   const [problem, setProblem] = useState<string>()
   const [saving, setSaving] = useState(false)
+  const [justSaved, setJustSaved] = useState<string>()
+  /** Set while asking whether inches were meant to be millimeters. */
+  const [asking, setAsking] = useState<{ mm: NonNullable<ReturnType<typeof maybeMillimeters>>; another: boolean }>()
+  const question = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (asking) question.current?.focus()
+  }, [asking])
   const saveStarted = useRef(false)
   const form = useRef<HTMLFormElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -69,6 +79,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
     // Editing one dimension does not verify both. Only the ruler action clears the estimate.
     if (field === 'displayId') setOwnId(value.trim() !== '')
     setDraft(next)
+    setAsking(undefined)
     if (Object.keys(errors).length > 0) {
       const checked = validateStock(next)
       setErrors(checked.ok ? {} : checked.errors)
@@ -94,7 +105,12 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
     }
   }
 
-  const submit = async () => {
+  /** The sizes were just edited, or this is a new piece. Opening an old piece to change its shelf should not ask again. */
+  const sizesTyped = (value: Pick<StockInput, 'thicknessUm' | 'widthUm' | 'heightUm'>) =>
+    !stock || value.thicknessUm !== stock.thicknessUm || value.widthUm !== stock.widthUm || value.heightUm !== stock.heightUm
+
+  /** answer is what the person said about the units: use these millimeters, or keep the inches. */
+  const submit = async (another = false, answer?: 'inches' | NonNullable<ReturnType<typeof maybeMillimeters>>) => {
     if (saveStarted.current) return
     const checked = validateStock(draft)
     if (!checked.ok) {
@@ -102,11 +118,44 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
       focusFirstError(form.current)
       return
     }
+    const mm = answer || sizeFrom ? undefined : maybeMillimeters(draft)
+    if (mm && sizesTyped(checked.value)) {
+      setAsking({ mm: leftoverOf ? { ...mm, thicknessUm: checked.value.thicknessUm } : mm, another })
+      return
+    }
+    const value = {
+      ...checked.value,
+      ...(typeof answer === 'object' ? answer : {}),
+      // Only for new pieces, so an edit can still fix the spelling of a place.
+      bin: stock ? checked.value.bin : sameLocation(checked.value.bin, locations),
+    }
+    setAsking(undefined)
     saveStarted.current = true
     setSaving(true)
     setProblem(undefined)
     try {
-      await onSave({ ...checked.value, ...(photo ? { photo } : {}), ...(sizeFrom ? { sizeFrom } : {}) })
+      await onSave({ ...value, ...(photo ? { photo } : {}), ...(sizeFrom ? { sizeFrom } : {}) }, another)
+      if (another) {
+        // Keep what pieces cut from one sheet usually share. Clear what is different each time.
+        const taken = [...takenIds, checked.value.displayId]
+        setDraft((old) => ({
+          ...old,
+          displayId: isMaterialKey(old.materialKey) ? nextDisplayId(old.materialKey, taken) : '',
+          thickness: lengthText(value.thicknessUm, unit, STOCK_ROUNDING.thickness),
+          bin: value.bin,
+          width: '',
+          height: '',
+        }))
+        setOwnId(false)
+        setPhoto(undefined)
+        setSizeFrom(undefined)
+        setPhotoState({})
+        setErrors({})
+        setJustSaved(checked.value.displayId)
+        saveStarted.current = false
+        setSaving(false)
+        window.requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('#stock-width')?.focus())
+      }
     } catch (error) {
       if (error instanceof StoreProblem && error.code === 'duplicate-id') {
         setErrors({ displayId: error.message })
@@ -131,6 +180,12 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
         }}
       >
         {note && <p className="notice notice-sample">{note}</p>}
+        <p className="visually-hidden" role="status">{justSaved ? `${justSaved} saved.` : ''}</p>
+        {justSaved && (
+          <p className="notice notice-sample" data-testid="saved-another">
+            {justSaved} saved. Material, thickness and location are kept for the next piece.
+          </p>
+        )}
         <div className="measure-help">
           <MeasureFigure />
           <p>
@@ -166,7 +221,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
               </button>
             )}
           </div>
-          <TextField {...field('bin')} label="Location" className="span-2" maxLength={MAX_NAME_LENGTH} hint="For example, Rack B / Bin 2" />
+          <TextField {...field('bin')} label="Location" className="span-2" maxLength={MAX_NAME_LENGTH} suggestions={locations} hint="For example, Rack B / Bin 2" />
           <div className="field span-2 photo-field">
             <span className="field-label" id="photo-label">
               Photo <span className="quiet">(optional)</span>
@@ -210,10 +265,31 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
             {problem}
           </p>
         )}
+        {asking && (
+          <div ref={question} className="notice notice-warning unit-question" role="group" aria-labelledby="unit-question" tabIndex={-1} data-testid="unit-question">
+            <p id="unit-question">
+              <strong>Did you mean millimeters?</strong> You typed {draft.width} × {draft.height} in, {draft.thickness} in thick. That is very big for a scrap piece.
+            </p>
+            <div className="button-row">
+              <button type="button" className="button" onClick={() => void submit(asking.another, asking.mm)}>
+                Yes, save {sizeInOwnUnits(asking.mm, draft)}
+              </button>
+              <button type="button" className="button" onClick={() => void submit(asking.another, 'inches')}>
+                No, it is in inches
+              </button>
+            </div>
+            <p className="quiet">Or fix the numbers above. The mm / in switch at the top of the page changes the unit you type in.</p>
+          </div>
+        )}
         <div className="dialog-actions">
           <button type="submit" className="button primary" disabled={saving || photoState.busy}>
             {saving ? 'Saving' : 'Save'}
           </button>
+          {!stock && !leftoverOf && (
+            <button type="button" className="button" disabled={saving || photoState.busy} onClick={() => void submit(true)}>
+              Save and add another
+            </button>
+          )}
           <button type="button" className="button" onClick={onClose}>
             Cancel
           </button>
@@ -234,6 +310,15 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
     )}
     </>
   )
+}
+
+/** "300 × 150 mm, 3 mm thick". A size that stayed in inches is shown in inches. */
+function sizeInOwnUnits(mm: Pick<StockInput, 'thicknessUm' | 'widthUm' | 'heightUm'>, draft: StockDraft): string {
+  const typed = validateStock(draft)
+  const inches = typed.ok ? typed.value : undefined
+  const sides = inches?.widthUm === mm.widthUm && inches.heightUm === mm.heightUm ? 'in' : 'mm'
+  const thick = inches?.thicknessUm === mm.thicknessUm ? 'in' : 'mm'
+  return `${formatSize(mm.widthUm, mm.heightUm, sides)} ${sides}, ${formatLength(mm.thicknessUm, thick)} ${thick} thick`
 }
 
 /** An irregular scrap with a hole, and the rectangle to measure beside them. */

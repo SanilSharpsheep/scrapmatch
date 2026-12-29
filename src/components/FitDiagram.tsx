@@ -1,7 +1,9 @@
 import { useId } from 'react'
+import { edgeKey, edgeSpace, edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { layoutDrawing, type Box, type DrawingLayout, type PartBox } from '../domain/layout'
 import { describePlacement } from '../domain/explain'
 import { materialLabel } from '../domain/materials'
+import type { Zero } from '../domain/setup'
 import type { Orientation, PartRequest, Placement, Stock } from '../domain/types'
 import { formatLength, formatShortfall, formatSize } from '../domain/inches'
 import { useElementSize } from '../lib/hooks'
@@ -12,12 +14,14 @@ interface Props {
   stock: Stock
   request: PartRequest
   shown: Orientation
+  /** Marks the corner that positions are measured from. */
+  zero?: Zero
   comparing: boolean
   /** True during the short moment between the two orientations. */
   turning: boolean
 }
 
-export function FitDiagram({ stock, request, shown, comparing, turning }: Props) {
+export function FitDiagram({ stock, request, shown, zero, comparing, turning }: Props) {
   const [ref, size] = useElementSize<HTMLDivElement>()
   const unit = useUnit()
   const layout = size && layoutDrawing(stock, request, size, { shown, comparing, unit })
@@ -28,27 +32,28 @@ export function FitDiagram({ stock, request, shown, comparing, turning }: Props)
     <div className="drawing">
       <div className="drawing-frame" ref={ref}>
         {layout && size && (
-          <Drawing {...{ stock, request, shown, turning, layout }} width={size.width} height={size.height} />
+          <Drawing {...{ stock, request, shown, zero, turning, layout }} width={size.width} height={size.height} />
         )}
       </div>
-      {tiny && layout && <EdgeDetail overUm={tiny.overUm} marginUm={request.marginUm} axis={tiny.axis} scale={layout.scale} />}
-      <Legend request={request} misfit={placement ? !placement.fits : false} gridMm={layout?.gridMm} />
+      {tiny && layout && <EdgeDetail overUm={tiny.overUm} marginUm={tiny.axis === 'width' ? edgeSpace(request).xUm : edgeSpace(request).yUm} axis={tiny.axis} scale={layout.scale} />}
+      <Legend request={request} zero={zero !== undefined} misfit={placement ? !placement.fits : false} gridMm={layout?.gridMm} />
     </div>
   )
 }
 
 /** The same drawing at a fixed size, for paper. */
-export function PrintDrawing({ stock, request, shown }: Pick<Props, 'stock' | 'request' | 'shown'>) {
-  const size = { width: 620, height: 420 }
+export function PrintDrawing({ stock, request, shown, zero }: Pick<Props, 'stock' | 'request' | 'shown' | 'zero'>) {
+  const size = { width: 620, height: 330 }
   const unit = useUnit()
   const layout = layoutDrawing(stock, request, size, { shown, comparing: false, unit })
-  return <Drawing {...{ stock, request, shown, layout, ...size }} turning={false} />
+  return <Drawing {...{ stock, request, shown, zero, layout, ...size }} turning={false} />
 }
 
 function Drawing({
   stock,
   request,
   shown,
+  zero,
   turning,
   layout,
   width,
@@ -83,6 +88,9 @@ function Drawing({
         <pattern id={`${id}hatch`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="9" className="d-hatch" />
         </pattern>
+        <pattern id={`${id}clamp`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" className="d-clamp-hatch" />
+        </pattern>
         <pattern id={`${id}over`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
           <line x1="0" y1="0" x2="0" y2="7" className="d-over-hatch" />
         </pattern>
@@ -94,7 +102,13 @@ function Drawing({
         <rect {...rect(layout.stock)} className="d-stock-fill" />
         <rect {...rect(layout.stock)} fill={`url(#${materialPatternId(stock.materialKey)})`} />
         <rect {...rect(layout.stock)} className="d-stock-edge" />
-        {request.marginUm > 0 && <rect {...rect(layout.usable)} className="d-margin" />}
+        {layout.clamps.map((clamp, i) => (
+          <g key={i} data-testid="clamp">
+            <rect {...rect(clamp)} className="d-clamp" />
+            <rect {...rect(clamp)} fill={url('clamp')} />
+          </g>
+        ))}
+        {hasEdgeSpace(request) && <rect {...rect(layout.usable)} className="d-margin" />}
         <DimensionX box={layout.stock} edge={layout.bounds.y} side="above" label={formatLength(stock.widthUm, unit)} tone="stock" />
         <DimensionY box={layout.stock} edge={layout.bounds.x} side="left" label={formatLength(stock.heightUm, unit)} tone="stock" />
       </g>
@@ -116,8 +130,21 @@ function Drawing({
         )
       })}
 
+      {zero && <ZeroMark x={layout.stock.x + (zero.endsWith('right') ? layout.stock.w : 0)} y={layout.stock.y + (zero.startsWith('bottom') ? layout.stock.h : 0)} />}
       {turning && <TurnArrow layout={layout} shown={shown} markerId={`${id}arrow`} />}
     </svg>
+  )
+}
+
+/** The quartered circle machinists use for zero. */
+function ZeroMark({ x, y }: { x: number; y: number }) {
+  const r = 9
+  return (
+    <g transform={`translate(${x} ${y})`} className="d-zero" data-testid="zero-mark">
+      <circle r={r} className="d-zero-back" />
+      <path d={`M 0 0 V ${-r} A ${r} ${r} 0 0 1 ${r} 0 Z M 0 0 V ${r} A ${r} ${r} 0 0 1 ${-r} 0 Z`} />
+      <circle r={r} className="d-zero-ring" />
+    </g>
   )
 }
 
@@ -157,6 +184,11 @@ function PartLayer({
 
   return (
     <g className={`d-layer ${visible ? 'is-shown' : ''}`} aria-hidden={!visible}>
+      {p.fits &&
+        layout.cutter > 0 &&
+        cells.map((c, i) => (
+          <rect key={i} x={c.x - layout.cutter} y={c.y - layout.cutter} width={c.w + 2 * layout.cutter} height={c.h + 2 * layout.cutter} rx={layout.cutter} className="d-cutter" data-testid="cutter-path" />
+        ))}
       {cells.map((cell, i) => (
         <rect key={i} {...rect(cell)} className={`d-${tone}-fill`} />
       ))}
@@ -348,25 +380,43 @@ function EdgeDetail({ overUm, marginUm, axis, scale }: { overUm: number; marginU
   )
 }
 
-function Legend({ request, misfit, gridMm }: { request: PartRequest; misfit: boolean; gridMm?: number }) {
+function Legend({ request, zero, misfit, gridMm }: { request: PartRequest; zero: boolean; misfit: boolean; gridMm?: number }) {
   const unit = useUnit()
   return (
     <ul className="legend" aria-label="Drawing key">
       <li>
         <span className="swatch swatch-stock" /> Clear area of the piece
       </li>
-      {request.marginUm > 0 && (
+      {hasEdgeSpace(request) && (
         <li>
-          <span className="swatch swatch-margin" /> {formatLength(request.marginUm, unit)} {unit} edge margin
+          <span className="swatch swatch-margin" /> {edgeKey(request, unit)}
+        </li>
+      )}
+      {request.clampUm && (
+        <li>
+          <span className="swatch swatch-clamp" /> Clamps
+        </li>
+      )}
+      {request.cutterUm && !misfit && (
+        <li>
+          <span className="swatch swatch-cutter" /> {formatLength(request.cutterUm, unit)} {unit} cutter path
         </li>
       )}
       {misfit ? (
         <li>
-          <span className="swatch swatch-over" /> Part, past the {request.marginUm > 0 ? 'margin line' : 'edge'}
+          <span className="swatch swatch-over" /> Part, past the {hasEdgeSpace(request) ? `${edgeWord(request)} line` : 'edge'}
         </li>
       ) : (
         <li>
           <span className="swatch swatch-part" /> {request.quantity > 1 ? `Parts, ${formatLength(request.gapUm, unit)} ${unit} apart` : 'Part'}
+        </li>
+      )}
+      {zero && (
+        <li>
+          <svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">
+            <ZeroMark x={0} y={0} />
+          </svg>
+          Zero corner
         </li>
       )}
       <li className="legend-note">

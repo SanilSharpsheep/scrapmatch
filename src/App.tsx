@@ -1,4 +1,4 @@
-import { Plus, RotateCcw } from 'lucide-react'
+import { Plus, RotateCcw, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DeleteDialog, UndoDialog, UseDialog } from './components/ConfirmDialogs'
 import { FindView, type Finder } from './components/FindView'
@@ -6,12 +6,15 @@ import { Inventory } from './components/Inventory'
 import { MaterialSprite } from './components/MaterialArt'
 import { InventorySummary } from './components/InventorySummary'
 import { LabelsPanel } from './components/Labels'
+import { LoginPage } from './components/LoginPage'
+import { ProfileDialog } from './components/ProfileDialog'
 import { ReuseHistory } from './components/ReuseHistory'
 import { compareWithHere } from './components/scanned'
 import { ScannedPiece } from './components/ScannedPiece'
 import { ShareList } from './components/ShareList'
 import { StockEditor } from './components/StockEditor'
 import { UnitSwitch } from './components/UnitSwitch'
+import { PROFILE, ProfileStore } from './data/profile'
 import { StoreProblem } from './data/rules'
 import { SAMPLE_REQUEST, sampleInventory } from './data/sample'
 import { MemoryStore, PersonalStore, type Store } from './data/store'
@@ -19,7 +22,7 @@ import type { Unit } from './domain/inches'
 import { isLabelHash, readLabelHash } from './domain/label'
 import { convertDraft, EMPTY_REQUEST, isBlank } from './domain/request'
 import type { Match, PartRequest, Reuse, Stock } from './domain/types'
-import { useStoreState } from './lib/hooks'
+import { focusSoon, useStoreState } from './lib/hooks'
 import { rememberedUnit, rememberUnit, UnitContext } from './lib/unit'
 
 const VIEWS = { find: 'Find a piece', inventory: 'Inventory', history: 'History' } as const
@@ -36,10 +39,12 @@ type DialogState =
   | { kind: 'undo'; reuse: Reuse; leftovers: Stock[] }
   | { kind: 'delete'; stock: Stock }
   | { kind: 'use'; match: Match; request: PartRequest }
+  | { kind: 'profile' }
 
 type Notice = { text: string; undo?: Reuse; problem?: boolean; id: number }
 
 const startSample = () => new MemoryStore('sample', sampleInventory())
+const emptyFinder = (unit: Unit): Finder => ({ draft: convertDraft(EMPTY_REQUEST, unit), submitted: false, attempted: false, selectedId: null })
 const sampleFinder = (unit: Unit): Finder => ({ draft: convertDraft(SAMPLE_REQUEST, unit), submitted: true, attempted: true, selectedId: null })
 
 export function App() {
@@ -51,10 +56,37 @@ export function App() {
   const [unit, setUnit] = useState(rememberedUnit)
   const [view, setView] = useState<View>(() => toView(currentHash()))
   const [scanned, setScanned] = useState(() => readLabelHash(currentHash()))
-  const [ownFinder, setOwnFinder] = useState<Finder>(() => ({ draft: convertDraft(EMPTY_REQUEST, unit), submitted: false, attempted: false, selectedId: null }))
+  const [ownFinder, setOwnFinder] = useState<Finder>(() => emptyFinder(unit))
   const [exampleFinder, setExampleFinder] = useState<Finder>(() => sampleFinder(unit))
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+
+  const [profiles] = useState(() => new ProfileStore())
+  const [profile, setProfile] = useState(() => profiles.read())
+  const signedIn = profile.status === 'in'
+  /** Set when someone who is signed out asks to keep a scanned piece. */
+  const [askedIn, setAskedIn] = useState(false)
+  // The sample and a scanned label are open to anyone. The device's own list asks who you are.
+  const gated = !sample && !signedIn && (view !== 'piece' || askedIn)
+
+  // Signing out in one tab signs out the others.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const next = profiles.read()
+      setProfile(next)
+      if (next.status !== 'in') setDialog(null)
+      // The profile was removed in another tab, so this one lets go of what that person was typing too.
+      if (event.key === PROFILE && event.newValue === null) setOwnFinder((old) => emptyFinder(old.draft.unit ?? 'mm'))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [profiles])
+  const refreshProfile = () => {
+    setProfile(profiles.read())
+    setAskedIn(false)
+    setNotice(null)
+    setDialog(null)
+  }
 
   const state = useStoreState(store)
   const personalState = useStoreState(personal)
@@ -98,6 +130,7 @@ export function App() {
         // The Back button should not leave a dialog floating over another page.
         setDialog(null)
         setNotice(null)
+        setAskedIn(false)
       }
     }
     if (currentHash() === 'sample') window.history.replaceState(null, '', '#find')
@@ -105,10 +138,10 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [openSample])
   useEffect(() => {
-    document.title = `${view === 'piece' ? 'Scanned label' : VIEWS[view]} | ScrapMatch`
+    document.title = `${gated ? 'Sign in' : view === 'piece' ? 'Scanned label' : VIEWS[view]} | ScrapMatch`
     if (firstView.current) firstView.current = false
     else document.getElementById('view-title')?.focus()
-  }, [view])
+  }, [view, gated])
 
   // Remember the half-finished personal form between visits.
   const draftReady = useRef(false)
@@ -163,7 +196,7 @@ export function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('view-title')?.focus() }}>
         Skip to content
       </a>
-      <header className="top">
+      <header className={`top${signedIn ? ' has-who' : ''}`}>
         <a className="brand" href="#find" aria-label="ScrapMatch, find a piece">
           <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
             <rect x="4" y="2" width="24" height="28" rx="2" className="brand-stock" />
@@ -171,18 +204,26 @@ export function App() {
           </svg>
           ScrapMatch
         </a>
-        <nav aria-label="Main">
+        {gated ? <span className="top-space" /> : <nav aria-label="Main">
           {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((key) => (
             <a key={key} href={`#${key}`} aria-current={view === key ? 'page' : undefined}>
               {VIEWS[key]}
             </a>
           ))}
-        </nav>
+        </nav>}
         <UnitSwitch unit={unit} onChange={changeUnit} />
-        <button type="button" className="button add" onClick={() => setDialog({ kind: 'edit' })} disabled={broken || loading}>
-          <Plus size={18} aria-hidden="true" />
-          <span>Add<span className="add-more"> piece</span></span>
-        </button>
+        {!gated && (sample || signedIn) && (
+          <button type="button" className="button add" onClick={() => setDialog({ kind: 'edit' })} disabled={broken || loading}>
+            <Plus size={18} aria-hidden="true" />
+            <span>Add<span className="add-more"> piece</span></span>
+          </button>
+        )}
+        {profile.status === 'in' && (
+          <button type="button" className="button who" title={`${profile.name}, ${profile.team}`} onClick={() => setDialog({ kind: 'profile' })}>
+            <UserRound size={18} aria-hidden="true" />
+            <span>{profile.name}<span className="visually-hidden">, your profile</span></span>
+          </button>
+        )}
       </header>
 
       {sample && (
@@ -227,7 +268,32 @@ export function App() {
         {notice && (
           <NoticeBar key={notice.id} notice={notice} onUndo={undo} onLeftover={addLeftover} />
         )}
-        {view === 'find' && (
+        {gated && (
+          <LoginPage
+            profile={profile}
+            savedPieces={personalState.status === 'ready' ? personalState.data.stock.filter((s) => s.status === 'available').length : 0}
+            onCreate={(input) => {
+              profiles.create(input)
+              refreshProfile()
+            }}
+            onSignIn={(pin) => {
+              const ok = profiles.signIn(pin)
+              if (ok) refreshProfile()
+              return ok
+            }}
+            onForget={() => {
+              profiles.forget()
+              setProfile(profiles.read())
+              // What this person was typing is not for the next one. Saved pieces and history stay.
+              const empty = emptyFinder(unit)
+              setOwnFinder(empty)
+              void personal.saveDraft(empty.draft)
+              focusSoon('login-title')
+            }}
+            onSample={openSample}
+          />
+        )}
+        {!gated && view === 'find' && (
           <FindView
             key={sample ? 'sample' : 'own'}
             finder={sample ? exampleFinder : ownFinder}
@@ -240,13 +306,14 @@ export function App() {
             onUse={(match, request) => setDialog({ kind: 'use', match, request })}
           />
         )}
-        {view !== 'find' && loading && <p className="quiet page">Opening your inventory</p>}
-        {view === 'piece' && !loading && (
+        {!gated && view !== 'find' && loading && <p className="quiet page">Opening your inventory</p>}
+        {!gated && view === 'piece' && !loading && (
           <ScannedPiece
             details={scanned}
             here={scanned ? compareWithHere(scanned, data.stock, unit) : { message: '', warn: true }}
             onAdd={async () => {
               if (!scanned) return
+              if (!sample && !signedIn) return setAskedIn(true)
               try {
                 await store.addStock(scanned)
                 tell(`${scanned.displayId} added in ${scanned.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`)
@@ -256,7 +323,7 @@ export function App() {
             }}
           />
         )}
-        {view === 'inventory' && !loading && (
+        {!gated && view === 'inventory' && !loading && (
           <Inventory
             stock={data.stock}
             savedNote={savedNote}
@@ -284,7 +351,7 @@ export function App() {
             }
           />
         )}
-        {view === 'history' && !loading && (
+        {!gated && view === 'history' && !loading && (
           <ReuseHistory
             history={data.history}
             stock={data.stock}
@@ -295,9 +362,9 @@ export function App() {
         )}
       </main>
 
-      <footer className={`foot${sample && view === 'inventory' ? ' foot-empty' : ''}`}>
-        <p>{view !== 'inventory' && savedNote}</p>
-        {!sample && (view !== 'find' || ownFinder.submitted) && (
+      <footer className={`foot${gated || (sample && view === 'inventory') ? ' foot-empty' : ''}`}>
+        <p>{!gated && view !== 'inventory' && savedNote}</p>
+        {!sample && !gated && (view !== 'find' || ownFinder.submitted) && (
           <button type="button" className="button small" onClick={openSample}>
             Try sample project
           </button>
@@ -309,15 +376,32 @@ export function App() {
           stock={dialog.stock}
           leftoverOf={dialog.leftoverOf}
           takenIds={[...data.stock.map((s) => s.displayId), ...data.history.map((h) => h.stock.displayId)]}
+          locations={[...new Set(data.stock.map((s) => s.bin))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))}
           note={sample ? 'Sample data. This piece disappears when you reset or leave the sample.' : undefined}
           onClose={() => setDialog(null)}
-          onSave={async (input) => {
+          onSave={async (input, another) => {
             if (dialog.stock) await store.updateStock(dialog.stock.id, dialog.stock.revision, input)
             else await store.addStock(input, dialog.leftoverOf?.id)
-            setDialog(null)
+            if (!another) setDialog(null)
             tell(
               `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
             )
+          }}
+        />
+      )}
+      {dialog?.kind === 'profile' && profile.status === 'in' && (
+        <ProfileDialog
+          profile={profile}
+          onClose={() => setDialog(null)}
+          onSave={(input, pin) => {
+            profiles.update(input, pin)
+            refreshProfile()
+            tell('Profile saved.')
+          }}
+          onSignOut={() => {
+            profiles.signOut()
+            refreshProfile()
+            focusSoon('login-title')
           }}
         />
       )}

@@ -1,3 +1,4 @@
+import { clampReach, edgeSpace } from './cutter'
 import { formatLength, type Unit } from './inches'
 import { blockOf, isSquare, place } from './match'
 import type { Orientation, PartRequest, Placement, Stock } from './types'
@@ -29,6 +30,10 @@ export interface DrawingLayout {
   bounds: Box
   stock: Box
   usable: Box
+  /** The strips under the clamps. */
+  clamps: Box[]
+  /** Width of the path the cutter removes, in pixels. */
+  cutter: number
   parts: Partial<Record<Orientation, PartBox>>
   gridMm: number
 }
@@ -67,7 +72,10 @@ export function layoutDrawing(
 ): DrawingLayout {
   const { unit = 'mm' } = options
   const mm = (um: number) => um / 1000
-  const margin = mm(request.marginUm)
+  const edge = edgeSpace(request)
+  const [marginX, marginY] = [mm(edge.xUm), mm(edge.yUm)]
+  const reach = clampReach(request)
+  const [clampX, clampY] = [Math.min(mm(reach.xUm), mm(stock.widthUm) / 2), Math.min(mm(reach.yUm), mm(stock.heightUm) / 2)]
   const stockW = mm(stock.widthUm)
   const stockH = mm(stock.heightUm)
 
@@ -81,8 +89,8 @@ export function layoutDrawing(
       orientation,
       placement,
       block,
-      x: startMm(stockW, w, margin, placement.shortWidthUm),
-      y: startMm(stockH, h, margin, placement.shortHeightUm),
+      x: startMm(stockW, w, marginX, placement.shortWidthUm),
+      y: startMm(stockH, h, marginY, placement.shortHeightUm),
       w,
       h,
     }
@@ -126,7 +134,13 @@ export function layoutDrawing(
     scale,
     bounds: toPx(0, 0, view.w, view.h),
     stock: toPx(0, 0, stockW, stockH),
-    usable: toPx(margin, margin, Math.max(0, stockW - 2 * margin), Math.max(0, stockH - 2 * margin)),
+    usable: toPx(marginX, marginY, Math.max(0, stockW - 2 * marginX), Math.max(0, stockH - 2 * marginY)),
+    clamps: [
+      ...(clampX > 0 ? [toPx(0, 0, clampX, stockH), toPx(stockW - clampX, 0, clampX, stockH)] : []),
+      // The corners already belong to the left and right strips.
+      ...(clampY > 0 ? [toPx(clampX, 0, stockW - 2 * clampX, clampY), toPx(clampX, stockH - clampY, stockW - 2 * clampX, clampY)] : []),
+    ],
+    cutter: mm(request.cutterUm ?? 0) * scale,
     parts: Object.fromEntries(
       inMm.map((p) => {
         const w = mm(p.placement.partWidthUm)

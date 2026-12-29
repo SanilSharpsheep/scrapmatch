@@ -1,3 +1,4 @@
+import { describeEdges, edgeWord, hasEdgeSpace } from './cutter'
 import { formatDifferent, formatLength, formatShortfall, formatSize, type Unit } from './inches'
 import { materialLabel } from './materials'
 import type { Match, PartRequest, Placement, Rejection } from './types'
@@ -5,7 +6,7 @@ import type { Match, PartRequest, Placement, Rejection } from './types'
 /** Plain sentences built from the engine's numbers. Nothing here decides a fit. Sizes are in mm unless told otherwise. */
 
 const spaceIn = (p: Placement, request: PartRequest, unit: Unit): string =>
-  `${formatSize(p.usableWidthUm, p.usableHeightUm, unit)} ${unit}${request.marginUm > 0 ? ' inside the margin' : ' clear'}`
+  `${formatSize(p.usableWidthUm, p.usableHeightUm, unit)} ${unit}${hasEdgeSpace(request) ? ` inside the ${edgeWord(request)}` : ' clear'}`
 
 export function explainMatch(match: Match, request: PartRequest, unit: Unit = 'mm'): string {
   const p = match.placement
@@ -41,7 +42,9 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
       return `Wrong thickness. This is ${has}. The part needs exactly ${needs}.`
     }
     case 'margin':
-      return `A ${formatLength(request.marginUm, unit)} ${unit} margin on every side leaves no usable area on this piece.`
+      return edgeWord(request) === 'margin'
+        ? `A ${formatLength(request.marginUm, unit)} ${unit} margin on every side leaves no usable area on this piece.`
+        : `Keeping ${describeEdges(request, unit)} for the cutter and clamps leaves no usable area on this piece.`
     case 'quantity': {
       const p = rejection.closest
       const turned = p.orientation === 90 ? ', even with the parts turned' : ''
@@ -50,7 +53,7 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
     case 'size': {
       const p = rejection.closest
       const turned = p.orientation === 90 ? ', even with the part turned' : ''
-      const after = request.marginUm > 0 ? ' after margin' : ''
+      const after = hasEdgeSpace(request) ? ` after ${edgeWord(request)}` : ''
       return `${sentence(describeShortfall(p, unit))}${after}${turned}. The part needs ${formatSize(p.partWidthUm, p.partHeightUm, unit)} ${unit} and this has ${formatSize(p.usableWidthUm, p.usableHeightUm, unit)} ${unit}.`
     }
   }
@@ -66,7 +69,7 @@ export function explainBorrowedThickness(displayId: string, usedUm: number, type
 export function describePlacement(p: Placement, request: PartRequest, unit: Unit = 'mm'): string {
   const way = p.orientation === 90 ? 'turned 90°' : 'as entered'
   const size = `The part ${way} is ${formatSize(p.partWidthUm, p.partHeightUm, unit)} ${unit}`
-  const room = `the usable area is ${formatSize(p.usableWidthUm, p.usableHeightUm, unit)} ${unit}${request.marginUm > 0 ? ' inside the margin' : ''}`
+  const room = `the usable area is ${formatSize(p.usableWidthUm, p.usableHeightUm, unit)} ${unit}${hasEdgeSpace(request) ? ` inside the ${edgeWord(request)}` : ''}`
   return `${size} and ${room}. ${p.fits ? (request.quantity === 1 ? 'It fits.' : p.holdsAll ? `All ${request.quantity} fit.` : `Only ${p.capacity} of ${request.quantity} fit.`) : `It doesn't fit: the piece is ${describeShortfall(p, unit)}.`}`
 }
 

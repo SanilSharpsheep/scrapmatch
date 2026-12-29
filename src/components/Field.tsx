@@ -38,6 +38,7 @@ export function TextField({
   numeric,
   required = true,
   maxLength,
+  suggestions,
   ...shared
 }: Shared & {
   value: string
@@ -46,6 +47,8 @@ export function TextField({
   numeric?: boolean
   required?: boolean
   maxLength?: number
+  /** Offered by the browser while typing. Anything else can still be typed. */
+  suggestions?: string[]
 }) {
   const { id, error, hint } = shared
   return (
@@ -59,6 +62,7 @@ export function TextField({
           className={numeric ? 'numeric' : undefined}
           value={value}
           maxLength={maxLength}
+          list={suggestions?.length ? `${id}-list` : undefined}
           autoComplete="off"
           aria-required={required}
           aria-invalid={error ? true : undefined}
@@ -66,6 +70,13 @@ export function TextField({
           onChange={(e) => onChange(e.target.value)}
         />
         {unit && <span className="unit">{unit}</span>}
+        {suggestions && suggestions.length > 0 && (
+          <datalist id={`${id}-list`}>
+            {suggestions.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        )}
       </div>
     </Wrapper>
   )
@@ -88,6 +99,30 @@ export function MaterialField({ value, onChange, ...shared }: Shared & { value: 
           {MATERIALS.map((m) => (
             <option key={m.key} value={m.key}>
               {m.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Wrapper>
+  )
+}
+
+export function SelectField({ value, onChange, options, none, ...shared }: Shared & {
+  value: string
+  onChange: (value: string) => void
+  options: { key: string; label: string }[]
+  /** The words for picking nothing. */
+  none: string
+}) {
+  const { id, error, hint } = shared
+  return (
+    <Wrapper {...shared}>
+      <div className="control">
+        <select id={id} value={value} aria-describedby={describedBy(id, error, hint)} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{none}</option>
+          {options.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
             </option>
           ))}
         </select>

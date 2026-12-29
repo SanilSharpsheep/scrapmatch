@@ -12,13 +12,71 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 ## Try it in 30 seconds
 
-1. Press **Try sample project**. The answer is "Check A1 first", using 38.4% of that piece.
+1. Press **Try sample project** (no profile needed). The answer is "Check A1 first", using 38.4% of that piece.
 2. Switch on **Allow 90° rotation**. A 180 mm wide plate does not fit in the 90 mm left inside the margin of a 100 mm wide offcut. Turned, it fits.
 3. The answer is now "Check B2 first", using 72% of a smaller piece. The bigger one stays available.
 4. Press **Show** next to AL-033 to see a piece that misses by 1 mm.
 5. Change the height from 80 to 79. That 1 mm makes AL-033 fit, so the answer moves to C4, with a tight-fit warning.
 
 A link that ends in `#sample` opens the sample directly.
+
+## What changed in 1.10
+
+From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
+
+- The part name is optional. Left empty, the part is called "Unnamed part".
+- When nothing fits, the answer lists the other thicknesses you have of that material and how many pieces would fit at each one. One tap searches again at that thickness.
+- On a phone, choosing another piece or switching rotation scrolls the answer back into view. Typing never scrolls the page.
+- **Save and add another** keeps the material, thickness and location, and suggests the next ID.
+- Inventory has a Status filter, and the search also finds material names.
+- Which pieces fit, and in what order, has not changed.
+
+1.10.1 fixes slips made by an AI agent that tried the app as a first-time user. It was not a test with students.
+
+- When a smaller piece would fit if the part were turned, the answer says so with a button above **Mark as used**.
+- Sizes too big to be inches, like 300 × 150, are questioned before they are saved. One tap saves them as millimeters.
+- With under 3/8 inch beside the part and no cutter size typed, the answer asks for one. Type 0 if your tool needs no room.
+- The location box suggests places already in use. A new piece in "shelf1" goes on "Shelf 1".
+- Pressing **Find matches** clears the note about a thickness from an earlier search.
+
+## What changed in 1.9
+
+- The pick slip is now a **setup sheet**. **Print setup sheet** adds a part for the machine: where every part sits, measured from a zero corner, and a checklist for before you cut.
+- Pick the zero corner under **Cutter, clamps and zero** on the form. It starts at bottom left. It never changes which piece fits.
+- X goes right and Y goes up, so a corner on the right or at the top gives negative numbers. Each position is the part's own bottom left corner. Inches are printed as decimals, not fractions.
+
+## What changed in 1.8
+
+- **Cutter and clamps**, an optional part of the form. Type the width of your cutter, pick which edges the clamps sit on and how far they reach in. ScrapMatch works out the space to keep at each edge and between parts, and shows the clamps and the cutter's path on the drawing and the pick slip.
+- Try it on the sample: allow rotation, then add a 6.35 mm (1/4 inch) cutter and clamps on the left and right reaching in 20 mm. The answer moves from B2 to A1, because B2 no longer has room.
+- Left empty, everything works exactly as before.
+
+## What changed in 1.7
+
+- A login page. You set up a name tag: your name, team and an optional PIN. It is saved only in this browser and works offline.
+- It is not an account and not real security. Nothing is sent anywhere, lists do not sync, saved pieces are not encrypted, and anyone using the browser can replace the profile.
+- With a PIN, the app asks for it again after you sign out or open it in a new browser session or tab. A forgotten PIN is solved by removing the profile. The saved pieces stay.
+- A list that was already saved in the browser is kept as it is.
+- The sample and scanned QR labels open without a profile.
+- 1.7.1, from tests on emulated phones: photos up to 25 MB are accepted, a failed save with a photo says to remove the photo, two small controls are bigger on touch screens, and the photo window is taller on a phone held sideways. 1.7.2 stops the History link sliding under the profile button at 320 px.
+- 1.7.3, from a review of 1.7.1: on a phone "Try sample project" comes first on the login page, the header edge no longer covers the unit switch, the 3D rack says "No available pieces" when all are used and warns about small labels on a phone, the header fits at 768 px, and keyboard focus is kept after "Remove this profile" and Sign out.
+- 1.7.4: the profile button no longer runs off the edge of a 768 px touch screen, the header takes two rows and not three at 360 px, a long name no longer makes the page slide sideways, focus moves to the message after "Not you?" and back after "Keep it", the Tab key reaches the sample button first on a phone, and removing a profile also clears a half-typed part.
+
+## What changed in 1.6
+
+1.6.1 fixes a review of 1.6.0: the near-miss hint follows inches, keyboard focus stays on the 3D buttons, the drawing is back to its 1.5 size, and the 3D button no longer covers a dimension.
+
+A 3D view of the rack, in the 1.5 look. Matching, sizes and saved data work exactly as before.
+
+- On the first page the sample rack is now 3D: it checks each offcut and says why, turns the part and traces it onto the piece it picked. It loads only once it is on screen. On phones it sits below the form.
+- On a result, **Watch it in 3D** shows the chosen piece coming off the rack with the part traced on it. The measured drawing is still what shows first. Nothing is cut.
+- Inventory has a **3D** view beside List and Rack.
+- The "it fits if you turn it" hint and near misses moved up under the answer.
+- Without WebGL the flat rack and drawings are used. With reduced motion nothing moves.
+- The Start file also serves the pictures and the 3D model.
+- Adds `three` and `@react-three/fiber`, more tests (random-input and automated accessibility scans) and notes for AI coding tools (`AGENTS.md`, `docs/website-workflow.md`).
+
+Checked on Linux with Chrome: lint, type check, 256 unit tests and 50 browser journeys against the build. Not tried: real phones, Safari, Firefox, screen readers, printers.
 
 ## What changed in 1.5
 
@@ -100,7 +158,7 @@ No account, API key, environment variable or internet connection is needed once 
 ## How matching works, in five sentences
 
 1. A piece must be the same material and exactly the same thickness as the part.
-2. The edge margin is taken off all four sides, which leaves the usable area.
+2. The edge margin is taken off all four sides, which leaves the usable area. A cutter or clamps can make that space bigger.
 3. The part is tried as entered, and also turned 90° if you allow it.
 4. It fits when both its width and its height are no bigger than the usable area.
 5. Among the pieces that fit, the smallest one comes first, so bigger pieces stay free for bigger parts.
@@ -115,6 +173,17 @@ Ask for 2 to 200 identical parts and set the gap between them. ScrapMatch lays t
 - If no single piece holds them all, it says how many the pieces hold together and how many need new stock.
 
 A cleverer layout, such as mixing turned and unturned parts, can sometimes fit more. ScrapMatch does not look for one.
+
+### Cutter and clamps
+
+To cut a part free, the cutter goes around its outside and removes a path as wide as itself. That path has to stay on the piece and off the clamps.
+
+- Space kept at an edge = the bigger of the edge margin and (clamp reach + cutter width). An edge without a clamp counts a reach of 0.
+- Gap between parts = the bigger of the typed gap and the cutter width, because neighbors share one pass.
+- The margin is never added on top. If you want extra room, type a bigger margin.
+- Left, right, top and bottom are the edges of the piece as it is drawn. Clamps go on opposite edges, or on all four.
+- Positions on the setup sheet are measured from a corner of the **clear area**, which may not be a corner of the piece itself. Mark that corner first. Parts sit in the middle of the usable area, as drawn.
+- Positions are the edges of the finished part. They are not a toolpath, and the app does not make G-code.
 
 ### Why turning helps, and why area is not enough
 
@@ -138,7 +207,7 @@ The sample stock is fictional. Only the sizes are stored. Every result is calcul
 
 ### Formulas
 
-- Usable width = piece width − 2 × margin. Height works the same way.
+- Usable width = piece width − 2 × the space kept at the left and right edges. Height works the same way with top and bottom.
 - Piece area used = area of all the parts ÷ whole clear area of the piece. The margin counts as part of the piece.
 - Estimated value = area of all the parts in m² × price per m². Sample: 0.0144 m² × $300 = $4.32.
 
@@ -161,6 +230,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 ## Where your data lives
 
 - Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
+- The name, team and PIN from the login page stay in this browser too (`localStorage`). The PIN is not stored as typed, but a short PIN is easy to guess, so treat it as a name tag and not a lock. One browser has one profile and one list.
 - There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
 - When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use is kept and the app says so. Two different pieces with the same ID are never merged. One has to be renamed.
 - "Newest" depends on each device's clock being right.
@@ -175,7 +245,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Parts sit square to the edges. No 45° placement.
 - Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches together, like 1' 6".
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
-- The margin is only empty space. It does not know about your cutter, clamps or tabs.
+- It knows the width of your cutter and how far your clamps reach in, and nothing else about the machine. It does not know about clamp height, tool holders, tabs, cutting depth, bed size, or speeds and feeds.
 - After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
 - Measurements can be wrong. The app warns when a fit or a miss is within 2 mm, so you know to measure again.
 
@@ -214,6 +284,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Results for 1.10.1
+
+December 28, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 294 unit tests passed. All 95 browser journeys passed in development and again against the built app. Not tested: real phones, Safari, Firefox, screen readers, printers, or students with real scrap.
 
 ### Windows results for 1.5.0
 

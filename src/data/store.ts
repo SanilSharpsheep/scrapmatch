@@ -201,14 +201,17 @@ function askToKeepData(): void {
   void navigator.storage?.persist?.().catch(() => undefined)
 }
 
-const storageFailure = (error: unknown): StoreProblem => {
+const storageFailure = (error: unknown, photo?: Blob): StoreProblem => {
   const name = error instanceof Error ? error.name : ''
   const inner = (error as { inner?: { name?: string } } | null)?.inner?.name
   return new StoreProblem(
     'storage',
     name === 'QuotaExceededError' || inner === 'QuotaExceededError'
       ? 'This browser is out of storage space, so nothing was saved. Remove some photos and try again.'
-      : 'This browser could not save the change. Your entries are still here, so you can try again.',
+      : photo
+        ? // Some private windows cannot keep pictures at all.
+          'This browser could not save the piece with its photo. Remove the photo and save again, or try outside private browsing.'
+        : 'This browser could not save the change. Your entries are still here, so you can try again.',
   )
 }
 
@@ -285,12 +288,12 @@ export class PersonalStore extends ObservableStore implements Store {
    * Run a group of changes as one transaction: either all of them happen or
    * none do. Known problems pass through; anything else is a storage failure.
    */
-  async #write<T>(work: () => Promise<T>): Promise<T> {
+  async #write<T>(work: () => Promise<T>, photo?: Blob): Promise<T> {
     try {
       return await this.#db.transaction('rw', this.#db.stock, this.#db.history, this.#db.removed, work)
     } catch (error) {
       if (error instanceof StoreProblem) throw error
-      throw storageFailure(error)
+      throw storageFailure(error, photo)
     }
   }
   #leftoversOf(reuseId: string): Promise<Stock[]> {
@@ -310,7 +313,7 @@ export class PersonalStore extends ObservableStore implements Store {
       const stock = newStock(input, cutFrom)
       await this.#db.stock.add(stock)
       return stock
-    }).then((stock) => {
+    }, input.photo).then((stock) => {
       askToKeepData()
       return stock
     })
@@ -331,7 +334,7 @@ export class PersonalStore extends ObservableStore implements Store {
         checkLeftover(await this.#db.history.get(current.cutFrom), input, siblings)
       }
       await this.#db.stock.put(edited(current, input))
-    })
+    }, input.photo)
   }
   removeStock(id: string, revision: number): Promise<void> {
     return this.#write(async () => {
