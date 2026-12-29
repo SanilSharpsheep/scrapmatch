@@ -49,6 +49,16 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
 
+## Added in 1.11
+
+| Package | Version | License | Used for |
+| --- | --- | --- | --- |
+| driver.js | 1.14.0 | MIT | The guided tour |
+| @number-flow/react | 0.6.2 | MIT | The percentage that rolls |
+| @formkit/auto-animate | 0.11.0 | MIT | Rows that slide to their new places |
+
+SanilSharpsheep chose the direction and a list of UI projects to learn from. The code and its tests were written by Claude (Anthropic). The blueprint background was written for this project. No components were copied from the UI projects.
+
 ## Added in 1.10
 
 A teammate reviewed the app with Claude's help and suggested the changes. The code and its tests were written by Claude (Anthropic). The 1.10.1 fixes came from a Claude agent trying the app without knowing it.

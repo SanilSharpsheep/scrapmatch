@@ -1,3 +1,4 @@
+import { Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
 import { formatLength, lengthText, type Unit } from '../domain/inches'
@@ -37,6 +38,7 @@ interface Props {
   samplePrice: string
   onAdd: () => void
   onSample: () => void
+  onTour: () => void
   onUse: (match: Match, request: PartRequest) => void
 }
 
@@ -44,7 +46,7 @@ interface Props {
 const HOLD_MS = 1100
 const TURN_MS = 800
 
-export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onUse }: Props) {
+export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onTour, onUse }: Props) {
   const { draft, submitted, attempted, selectedId } = finder
   const unit = useUnit()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -175,6 +177,9 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
           <div className="button-row">
             <button type="button" className="button primary large" onClick={onSample}>
               Try sample project
+            </button>
+            <button type="button" className="button large tour-button" onClick={onTour}>
+              <Route size={18} aria-hidden="true" /> 30-second tour
             </button>
             <button type="button" className="button large" onClick={onAdd}>
               {inventory.length === 0 ? 'Add my first piece' : 'Add a piece'}

@@ -1,0 +1,480 @@
+/* The blueprint layer. Loaded last.
+   Pages before an answer sit on a dark blueprint; the answer itself is a dark plate on shop paper.
+   Everything that moves here moves once and stops. */
+
+:root {
+  --plan: #10202b;
+  --plan-2: #182c39;
+  --plan-line: rgb(150 200 226 / 0.13);
+  --plan-text: #eef3f5;
+  --plan-soft: #b7c6cf;
+  --scribe-light: #ff9466;
+  --go: #35c98d;
+}
+
+/* The page behind the front door ------------------------------------------ */
+.blueprint {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(120% 90% at 22% 0%, #1d3848 0%, var(--plan) 55%, #0b161e 100%);
+}
+main.on-blueprint .login-intro,
+main.on-blueprint .intro,
+.foot.on-blueprint,
+.foot.on-blueprint p {
+  color: var(--plan-text);
+}
+main.on-blueprint .intro .quiet,
+.foot.on-blueprint {
+  color: var(--plan-soft);
+}
+.foot.on-blueprint {
+  border-top-color: rgb(150 200 226 / 0.35);
+}
+main.on-blueprint h1 {
+  color: #fff;
+}
+main.on-blueprint .button:not(.panel .button) {
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.55);
+}
+.on-blueprint [tabindex='-1']:focus {
+  outline: none;
+}
+.on-blueprint .intro .button:focus-visible,
+.on-blueprint .login-intro .button:focus-visible,
+.on-blueprint .hero-stage .button:focus-visible,
+.foot.on-blueprint .button:focus-visible {
+  outline-color: #fff;
+}
+
+/* "Fits?" is the part: it arrives turned, then swings into its slot. */
+main.on-blueprint h1 em {
+  display: inline-block;
+  padding: 0.02em 0.12em 0;
+  background: var(--scribe);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--plan), 0 0 0 5px rgb(255 255 255 / 0.55);
+  transform-origin: 20% 60%;
+  animation: swing-in 0.9s cubic-bezier(0.3, 1.35, 0.45, 1) 0.25s both;
+}
+@keyframes swing-in {
+  from {
+    transform: rotate(-90deg) scale(0.86);
+    box-shadow: 0 0 0 3px transparent, 0 0 0 5px transparent;
+  }
+  60% {
+    box-shadow: 0 0 0 3px transparent, 0 0 0 5px transparent;
+  }
+}
+
+.button.tour-button {
+  margin-top: 18px;
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.75);
+  color: #fff;
+}
+.intro .button.tour-button {
+  margin-top: 0;
+}
+.button.tour-button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+.button.tour-button svg {
+  color: var(--scribe-light);
+}
+
+/* The 3D rack is lit like a shop at night. */
+.stage-canvas {
+  background: #14212b;
+}
+.stage-loading {
+  color: var(--plan-soft);
+}
+.on-blueprint .hero-stage {
+  background: rgb(9 17 23 / 0.75);
+  border-color: rgb(150 200 226 / 0.35);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.8);
+}
+.on-blueprint .hero-stage .button {
+  color: var(--ink);
+}
+.on-blueprint .panel {
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.8);
+}
+.on-blueprint .login-card,
+.on-blueprint .request {
+  animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.on-blueprint .hero-stage,
+.on-blueprint .example {
+  animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) 0.12s both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* The answer: a dark plate with the bin tag on it ------------------------- */
+.result-head {
+  position: relative;
+  margin-bottom: 8px;
+  padding: 8px 18px 9px;
+  overflow: hidden;
+  background-color: var(--plan);
+  background-image:
+    linear-gradient(var(--plan-line) 1px, transparent 1px), linear-gradient(90deg, var(--plan-line) 1px, transparent 1px),
+    linear-gradient(100deg, var(--plan-2), var(--plan));
+  background-size:
+    24px 24px,
+    24px 24px,
+    100% 100%;
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--amber-line);
+  border-radius: 2px;
+  color: var(--plan-text);
+}
+.result-head.names-bin {
+  border-left-color: var(--go);
+}
+.result-head h2 {
+  color: #fff;
+}
+/* The bin tag says it now. */
+.names-bin h2::before {
+  content: none;
+}
+.result-head > .quiet,
+.result-head > .quiet .nudge {
+  color: var(--plan-soft);
+}
+.result-head > .quiet .nudge-button {
+  color: var(--scribe-light);
+}
+.result-head > .notice {
+  color: var(--ink);
+}
+.result-head :is(.button, .nudge-button):focus-visible {
+  outline-color: #fff;
+}
+.result-head .result-actions .button {
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 0.6);
+}
+.bin-tag {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0.06em;
+  padding: 0.04em 0.24em 0 0.5em;
+  background:
+    radial-gradient(circle at 0.27em 50%, var(--plan) 0 0.1em, rgb(21 24 27 / 0.35) 0.105em 0.13em, transparent 0.14em),
+    var(--scribe);
+  color: var(--ink);
+  border-radius: 0.06em;
+  overflow-wrap: anywhere;
+  transform-origin: 0.2em 50%;
+  /* Swings once on its hole, like a tag that was just hung up. */
+  animation: tag-swing 0.8s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@keyframes tag-swing {
+  0% {
+    transform: rotate(-14deg) scale(1.15);
+    background-color: #ffb38f;
+  }
+  45% {
+    transform: rotate(5deg);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+}
+
+/* The drawing: a light passes over it, then the verdict lights up. */
+.sheet-drawing .drawing-stack {
+  background-image: radial-gradient(rgb(21 24 27 / 0.05) 1px, transparent 1.2px);
+  background-size: 12px 12px;
+}
+.scan-light {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgb(255 106 43 / 0.16) 80%, rgb(255 106 43 / 0.9) 99%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: scan 0.85s cubic-bezier(0.45, 0, 0.4, 1) 0.1s 1;
+}
+@keyframes scan {
+  0% {
+    left: -26%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.sheet-drawing .chip {
+  animation: chip-in 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.sheet-drawing .chip-ok svg {
+  border-radius: 50%;
+  animation: go-ring 0.9s ease-out 0.35s 1;
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+@keyframes go-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(22 104 74 / 0.75);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgb(22 104 74 / 0);
+  }
+}
+.meter {
+  overflow: hidden;
+}
+.meter span {
+  transition: width 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: fill-up 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes fill-up {
+  from {
+    width: 0;
+  }
+}
+
+/* The rack is checked piece by piece, then the pieces that fit stay lit. */
+.rack-panel .rack-piece::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: checked 0.4s ease-out calc(var(--turn, 0) * 90ms + 250ms) 1;
+}
+@keyframes checked {
+  0% {
+    opacity: 0.85;
+  }
+}
+.rack-panel .rack-piece.is-match {
+  box-shadow: 0 0 0 3px rgb(255 106 43 / 0.22), 0 0 22px 2px rgb(255 106 43 / 0.45);
+}
+.rack-piece:not(:disabled) {
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+.rack-piece:hover:not(:disabled) {
+  transform: translateY(-4px);
+}
+
+/* Lists, buttons and messages answer the mouse ---------------------------- */
+.list-panel .row {
+  transition: background-color 0.14s;
+}
+.list-panel .row .mini-part,
+.list-panel .row svg {
+  transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.list-panel .row-match:hover {
+  background: #fff5ee;
+}
+.list-panel .row-match:hover svg {
+  transform: scale(1.12);
+}
+.stock-row {
+  transition: background-color 0.14s, box-shadow 0.14s;
+}
+.stock-row:hover {
+  background: #fff;
+  box-shadow: inset 4px 0 0 var(--scribe);
+}
+.button.primary {
+  position: relative;
+  overflow: hidden;
+}
+.button.primary::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+}
+.button.primary:hover:not(:disabled)::after {
+  left: 130%;
+  transition: left 0.55s ease-out;
+}
+.top nav a:not([aria-current]) {
+  background: linear-gradient(var(--scribe), var(--scribe)) left bottom / 0 3px no-repeat;
+  transition: background-size 0.2s ease-out;
+}
+.top nav a:not([aria-current]):hover {
+  background-size: 100% 3px;
+}
+.notice-bar {
+  justify-content: flex-start;
+  animation: notice-in 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.notice-bar > p {
+  flex: 1 1 220px;
+}
+.notice-icon {
+  flex: none;
+  color: var(--ok);
+}
+.notice-warning .notice-icon {
+  color: var(--amber);
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.summary-strip {
+  background:
+    linear-gradient(var(--plan-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--plan-line) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--plan);
+  color: #fff;
+}
+.summary-strip dt,
+.summary-strip .quiet {
+  color: var(--plan-soft);
+}
+.summary-strip > div + div {
+  border-color: rgb(150 200 226 / 0.3);
+}
+.summary-strip > div:first-child dd:not(.quiet) {
+  color: var(--scribe-light);
+}
+
+/* The guided tour --------------------------------------------------------- */
+.driver-popover.tour {
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 18px 18px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--scribe);
+  border-radius: 2px;
+  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.7);
+  font-family: var(--sans);
+}
+.driver-popover.tour .driver-popover-title {
+  padding-right: 28px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-stretch: 78%;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.driver-popover.tour .driver-popover-description {
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.driver-popover.tour .driver-popover-progress-text {
+  color: var(--ink-soft);
+  font: 600 13px/1 var(--mono);
+}
+.driver-popover.tour .driver-popover-close-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+  font-size: 24px;
+}
+.driver-popover.tour .driver-popover-navigation-btns {
+  gap: 8px;
+}
+.driver-popover.tour .driver-popover-footer button {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font: 600 15px/1.2 var(--sans);
+  text-shadow: none;
+}
+.driver-popover.tour .driver-popover-footer .driver-popover-next-btn {
+  background: var(--scribe);
+}
+.driver-popover.tour button:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .result-head {
+    padding: 12px 14px 14px;
+  }
+  .button.tour-button {
+    width: 100%;
+  }
+  .intro .button.tour-button {
+    margin-top: 0;
+  }
+}
+@media (hover: none) {
+  .rack-piece:hover:not(:disabled) {
+    transform: none;
+  }
+}
+@media print {
+  .blueprint,
+  .scan-light,
+  .driver-popover {
+    display: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .blueprint,
+  .scan-light {
+    display: none;
+  }
+  .bin-tag,
+  main.on-blueprint h1 em {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* The same dark color under the drawing, so text stays readable if the drawing cannot load. */
+body:has(> #root > .blueprint) {
+  background: var(--plan);
+}
+/* Slim enough that the whole drawing and its buttons show on a laptop without scrolling. */
+@media (min-width: 701px) {
+  .result-head h2 {
+    font-size: clamp(34px, 3.5vw, 50px);
+  }
+  .result-head .why {
+    margin-top: 2px;
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  .result-head > .quiet {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}

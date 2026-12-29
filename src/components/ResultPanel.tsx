@@ -13,6 +13,7 @@ import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
 import { CutOverlay } from '../stage/CutOverlay'
 import { FitDiagram } from './FitDiagram'
+import { RollingPercent } from './RollingNumber'
 
 export interface ViewState {
   orientation: Orientation
@@ -70,7 +71,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
     <section className="result" aria-labelledby="result-title">
       <header className={`result-head${match ? ' names-bin' : ''}`}>
         <h2 id="result-title" ref={headingRef} tabIndex={-1}>
-          {titleFor(subject, rank, request)}
+          <Title subject={subject} rank={rank} request={request} />
         </h2>
         {match && (
           <div className="result-actions">
@@ -154,6 +155,8 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
             </div>
           </div>
           <div className="drawing-stack">
+            {/* A light passes over the drawing once for each new answer. */}
+            {match && <span key={`${stock.id}:${match.orientation}`} className="scan-light" aria-hidden="true" />}
             <FitDiagram
               stock={stock}
               request={request}
@@ -217,8 +220,8 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
             </Cell>
             {match && (
               <Cell label="Piece area used">
-                <span className="big figure" data-testid="utilization">
-                  {formatPercent(match.utilization)}
+                <span className="big figure">
+                  <RollingPercent value={match.utilization} text={formatPercent(match.utilization)} testId="utilization" />
                 </span>
                 <span className="meter" aria-hidden="true">
                   <span style={{ width: `${match.utilization * 100}%` }} />
@@ -290,10 +293,12 @@ function Cell({ label, children, wide = true, half }: {
   )
 }
 
-function titleFor(subject: Match | SizeRejection, rank: number, request: PartRequest): string {
+/** The bin stands out like the tag on the shelf, because that is what someone walks over to find. */
+function Title({ subject, rank, request }: { subject: Match | SizeRejection; rank: number; request: PartRequest }) {
   const { displayId, bin } = subject.stock
-  if (subject.kind === 'match') return rank === 0 ? `Check ${bin} first` : `Option ${rank + 1}: check ${bin}`
-  return subject.reason === 'quantity' ? `${displayId} can't hold all ${request.quantity}` : `${displayId} doesn't fit`
+  if (subject.kind !== 'match') return subject.reason === 'quantity' ? `${displayId} can't hold all ${request.quantity}` : `${displayId} doesn't fit`
+  const tag = <span key={`${bin}:${displayId}`} className="bin-tag">{bin}</span>
+  return rank === 0 ? <>Check {tag} first</> : <>Option {rank + 1}: check {tag}</>
 }
 
 function orientationNote(p: Placement, request: PartRequest): string {
@@ -322,7 +327,7 @@ function StatusChip({ placement: p, quantity, edge, allowed }: {
           ? `All ${quantity} fit ${way}`
           : `Fits ${way}`
   return (
-    <p className={`chip ${good ? 'chip-ok' : 'chip-no'}`} data-testid="fit-status">
+    <p key={text} className={`chip ${good ? 'chip-ok' : 'chip-no'}`} data-testid="fit-status">
       {good ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
       {text}
     </p>

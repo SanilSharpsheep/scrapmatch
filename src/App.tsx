@@ -1,5 +1,6 @@
-import { Plus, RotateCcw, UserRound } from 'lucide-react'
+import { CircleCheck, Plus, Route, RotateCcw, TriangleAlert, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Blueprint } from './components/Blueprint'
 import { DeleteDialog, UndoDialog, UseDialog } from './components/ConfirmDialogs'
 import { FindView, type Finder } from './components/FindView'
 import { Inventory } from './components/Inventory'
@@ -23,6 +24,7 @@ import { isLabelHash, readLabelHash } from './domain/label'
 import { convertDraft, EMPTY_REQUEST, isBlank } from './domain/request'
 import type { Match, PartRequest, Reuse, Stock } from './domain/types'
 import { focusSoon, useStoreState } from './lib/hooks'
+import { endTour, startTour } from './lib/tour'
 import { rememberedUnit, rememberUnit, UnitContext } from './lib/unit'
 
 const VIEWS = { find: 'Find a piece', inventory: 'Inventory', history: 'History' } as const
@@ -104,6 +106,15 @@ export function App() {
     setDialog(null)
     window.location.hash = 'find'
   }, [unit])
+  /** The tour always starts from a fresh sample, so what it says matches what is on screen. */
+  const takeTour = () => {
+    openSample()
+    void startTour()
+  }
+  // The tour points at the answer on the Find page, so it ends when that page goes away.
+  useEffect(() => {
+    if (!sample || view !== 'find') endTour()
+  }, [sample, view])
   const leaveSample = () => {
     setSample(null)
     setNotice(null)
@@ -184,6 +195,8 @@ export function App() {
 
   const loading = state.status === 'loading'
   const broken = personalState.status === 'failed' && !temporary && !sample
+  /** The pages before any answer sit on the blueprint. Working pages stay on paper. */
+  const front = gated || (view === 'find' && !(sample ? exampleFinder : ownFinder).submitted)
   const savedNote = sample
     ? 'Sample pieces are fictional and stay separate from your own.'
     : temporary
@@ -193,6 +206,7 @@ export function App() {
   return (
     <UnitContext value={unit}>
       <MaterialSprite />
+      {front && <Blueprint />}
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('view-title')?.focus() }}>
         Skip to content
       </a>
@@ -232,6 +246,11 @@ export function App() {
             <strong>Sample data</strong> <span>Fictional pieces, never saved. Refreshing takes you back to your own inventory.</span>
           </p>
           <div className="button-row">
+            {view === 'find' && (
+              <button type="button" className="button small" onClick={takeTour}>
+                <Route size={16} aria-hidden="true" /> Guided tour
+              </button>
+            )}
             <button type="button" className="button small" onClick={openSample}>
               <RotateCcw size={16} aria-hidden="true" /> Reset sample
             </button>
@@ -264,7 +283,7 @@ export function App() {
         </aside>
       )}
 
-      <main id="main">
+      <main id="main" className={front ? 'on-blueprint' : undefined}>
         {notice && (
           <NoticeBar key={notice.id} notice={notice} onUndo={undo} onLeftover={addLeftover} />
         )}
@@ -291,6 +310,7 @@ export function App() {
               focusSoon('login-title')
             }}
             onSample={openSample}
+            onTour={takeTour}
           />
         )}
         {!gated && view === 'find' && (
@@ -303,6 +323,7 @@ export function App() {
             samplePrice={convertDraft(SAMPLE_REQUEST, unit).price}
             onAdd={() => !broken && setDialog({ kind: 'edit' })}
             onSample={openSample}
+            onTour={takeTour}
             onUse={(match, request) => setDialog({ kind: 'use', match, request })}
           />
         )}
@@ -362,7 +383,7 @@ export function App() {
         )}
       </main>
 
-      <footer className={`foot${gated || (sample && view === 'inventory') ? ' foot-empty' : ''}`}>
+      <footer className={`foot${front ? ' on-blueprint' : ''}${gated || (sample && view === 'inventory') ? ' foot-empty' : ''}`}>
         <p>{!gated && view !== 'inventory' && savedNote}</p>
         {!sample && !gated && (view !== 'find' || ownFinder.submitted) && (
           <button type="button" className="button small" onClick={openSample}>
@@ -450,6 +471,7 @@ function NoticeBar({ notice, onUndo, onLeftover }: {
   useEffect(() => ref.current?.focus(), [])
   return (
     <div ref={ref} tabIndex={-1} className={`notice notice-bar ${notice.problem ? 'notice-warning' : 'notice-ok'}`} data-testid="notice">
+      {notice.problem ? <TriangleAlert className="notice-icon" size={22} aria-hidden="true" /> : <CircleCheck className="notice-icon" size={22} aria-hidden="true" />}
       <p>{notice.text}</p>
       {notice.undo && (
         <div className="button-row">

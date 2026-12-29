@@ -244,13 +244,13 @@ test('on a phone the form comes before the pictures, and the tab order matches',
   await expect(page.getByLabel('Part name')).toBeFocused() // still the first stop after the buttons
 })
 
-test('the bin label only sits above an answer that names a bin', async ({ page }) => {
-  const label = () => heading(page).evaluate((h) => getComputedStyle(h, '::before').content)
+test('the bin tag only shows on an answer that names a bin', async ({ page }) => {
+  const tag = heading(page).locator('.bin-tag')
   await openSample(page)
-  expect(await label()).toContain('BIN')
+  await expect(tag).toHaveText('A1')
   await page.getByRole('region', { name: /^Your rack/ }).getByRole('button', { name: /AL-014 in B2/ }).click()
   await expect(heading(page)).toHaveText("AL-014 doesn't fit")
-  expect(await label()).not.toContain('BIN')
+  await expect(tag).toHaveCount(0)
 })
 
 test('the drawing shows first, and the 3D preview opens only when asked', async ({ page }) => {

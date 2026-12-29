@@ -20,6 +20,14 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## New in 1.11
+
+- A guided tour in six steps, on the sample rack, using the real buttons and the real answer.
+- The pages before an answer sit on a blueprint that lights up around the mouse. The 3D rack has darker, shop-style lighting.
+- The answer is a dark plate with the bin on a tag. The percentage rolls to its new value, and rows slide when the answer changes.
+- Everything that moves on its own stops by itself, and none of it moves if the device asks for less motion.
+- Which pieces fit, and in what order, has not changed.
+
 ## What changed in 1.10
 
 From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
@@ -284,6 +292,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Results for 1.11.0
+
+December 29, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 294 unit tests passed. All 101 browser journeys passed in development and again against the built app. Not tested: real phones, Safari, Firefox, screen readers, printers, or students with real scrap.
 
 ### Results for 1.10.1
 

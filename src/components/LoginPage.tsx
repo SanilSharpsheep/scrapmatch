@@ -1,3 +1,4 @@
+import { Route } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { checkProfile, NAME_MAX, type ProfileInput, type ProfileState } from '../data/profile'
 import { focusSoon, useIsNarrow } from '../lib/hooks'
@@ -45,10 +46,11 @@ interface Props {
   onSignIn: (pin: string) => boolean
   onForget: () => void
   onSample: () => void
+  onTour: () => void
 }
 
 /** The front door: who is at the rack. The sample stays open to anyone. */
-export function LoginPage({ profile, savedPieces, onCreate, onSignIn, onForget, onSample }: Props) {
+export function LoginPage({ profile, savedPieces, onCreate, onSignIn, onForget, onSample, onTour }: Props) {
   // On one column the sample goes first, so nobody thinks a profile is required.
   const sampleFirst = useIsNarrow(860)
   const sample = (
@@ -66,6 +68,9 @@ export function LoginPage({ profile, savedPieces, onCreate, onSignIn, onForget, 
           Which offcut <em>fits?</em>
         </h1>
         <p>Enter the rectangle you need. ScrapMatch finds the offcut it fits on and the bin it is in.</p>
+        <button type="button" className="button tour-button" onClick={onTour}>
+          <Route size={18} aria-hidden="true" /> Take the 30-second tour
+        </button>
       </section>
       <section className="panel login-card" aria-labelledby="login-title">
         {sampleFirst && sample}
