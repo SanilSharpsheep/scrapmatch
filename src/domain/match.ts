@@ -1,5 +1,6 @@
 import { edgeSpace } from './cutter'
 import type {
+  MaterialKey,
   Match,
   MatchResult,
   Orientation,
@@ -179,3 +180,23 @@ export const isNearThickness = (r: Rejection, request: PartRequest): boolean =>
 /** How many parts the pieces can hold between them when no single piece holds all. */
 export const roomAcrossPieces = (result: MatchResult): number =>
   result.rejections.reduce((sum, r) => sum + (r.reason === 'quantity' ? r.closest.capacity : 0), 0)
+
+export interface ThicknessOption {
+  thicknessUm: number
+  /** Available pieces of this material at this thickness. */
+  count: number
+  /** One of them, whose thickness a search can borrow. */
+  example: Stock
+}
+
+/** The thicknesses that available pieces of one material come in, thinnest first. */
+export function availableThicknesses(inventory: Stock[], materialKey: MaterialKey): ThicknessOption[] {
+  const found = new Map<number, ThicknessOption>()
+  for (const s of inventory) {
+    if (s.status !== 'available' || s.materialKey !== materialKey) continue
+    const have = found.get(s.thicknessUm)
+    if (have) have.count += 1
+    else found.set(s.thicknessUm, { thicknessUm: s.thicknessUm, count: 1, example: s })
+  }
+  return [...found.values()].sort((a, b) => a.thicknessUm - b.thicknessUm)
+}

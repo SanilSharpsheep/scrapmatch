@@ -241,7 +241,7 @@ test('on a phone the form comes before the pictures, and the tab order matches',
   expect(form).toBeLessThan(844)
   await page.getByRole('button', { name: 'Add my first piece' }).focus()
   await page.keyboard.press('Tab')
-  await expect(page.getByLabel('Part name')).toBeFocused()
+  await expect(page.getByLabel('Part name')).toBeFocused() // still the first stop after the buttons
 })
 
 test('the bin label only sits above an answer that names a bin', async ({ page }) => {

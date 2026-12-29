@@ -84,6 +84,8 @@ export type Errors<T> = Partial<Record<keyof T, string>>
 export type Validated<V, D> = { ok: true; value: V } | { ok: false; errors: Errors<D> }
 
 export const MAX_NAME_LENGTH = 80
+/** What a part is called when nobody typed a name. */
+export const UNNAMED_PART = 'Unnamed part'
 export const MAX_ID_LENGTH = 20
 
 /** Collects each field's error so the whole form can be checked in one pass. */
@@ -120,7 +122,9 @@ export function validateRequest(draft: RequestDraft): Validated<PartRequest, Req
   const c = collector<RequestDraft>()
   const length = (field: keyof typeof PART_ROUNDING, allowZero = false) =>
     c.read(field, parseLength(draft[field] ?? '', unitOf(draft), PART_ROUNDING[field], { allowZero }))
-  const partName = c.text('partName', draft.partName, 'Enter a part name.', MAX_NAME_LENGTH)
+  const typedName = draft.partName.trim()
+  if (typedName.length > MAX_NAME_LENGTH) c.errors.partName = `Use ${MAX_NAME_LENGTH} characters or fewer.`
+  const partName = typedName || UNNAMED_PART
   const materialKey = c.material('materialKey', draft.materialKey)
   const thicknessUm = length('thickness')
   const quantity = c.read('quantity', parseQuantity(draft.quantity))

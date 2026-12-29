@@ -49,6 +49,10 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 | Trying it with real scrap and real people | **Not done yet** |
 | Video filming and editing | **Not done yet** |
 
+## Added in 1.10
+
+A teammate reviewed the app with Claude's help and suggested the changes. The code and its tests were written by Claude (Anthropic).
+
 ## Added in 1.8 and 1.9
 
 Cutter and clamp space, the setup sheet, and their tests were written by Claude (Anthropic). Claude suggested both when asked what would help a CNC machinist, and SanilSharpsheep chose them.

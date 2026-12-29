@@ -44,7 +44,7 @@ export function RequestForm({ heading, draft, errors, priceLabel, onChange, onSu
     >
       {heading}
       <div className="form-grid">
-        <TextField {...field('partName')} label="Part name" className="span-all" maxLength={MAX_NAME_LENGTH} />
+        <TextField {...field('partName')} label="Part name (optional)" required={false} className="span-all" maxLength={MAX_NAME_LENGTH} />
         <MaterialField {...field('materialKey')} label="Material" className="span-2" />
         <TextField {...field('thickness')} label="Thickness" unit={unit} numeric hint={unit === 'in' ? 'Like 1/8 or 0.125' : '⅛ inch is 3.175'} />
         <TextField {...field('quantity')} label="How many" numeric hint="Identical parts" />

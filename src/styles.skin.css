@@ -865,3 +865,7 @@ code {
     max-height: 80dvh;
   }
 }
+
+/* Thicknesses on offer when nothing matches at the typed one. */
+.thickness-options { margin: 0.75rem 0; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0.5rem 0; padding: 0; }

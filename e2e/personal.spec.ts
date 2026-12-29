@@ -1,4 +1,4 @@
-import { addPiece, expect, fillPart, fillPiece, heading, PART, PLATE, test, setProfile } from './helpers'
+import { openSample, addPiece, expect, fillPart, fillPiece, heading, PART, PLATE, test, setProfile } from './helpers'
 
 /** A real image made in the browser, so no photo files live in the project. */
 const makeImage = (page: import('@playwright/test').Page, width: number, height: number) =>
@@ -46,9 +46,9 @@ test('own inventory: add with photo, refresh, edit, match, delete', async ({ pag
   await expect(page.getByText('100 × 200 mm')).toBeVisible()
   await expect(photo).toBeVisible()
 
-  await page.getByLabel('Search by ID or location').fill('bin 9')
+  await page.getByLabel('Search by ID, location or material').fill('bin 9')
   await expect(page.getByText('Nothing matches that search')).toBeVisible()
-  await page.getByLabel('Search by ID or location').fill('rack b')
+  await page.getByLabel('Search by ID, location or material').fill('rack b')
   await expect(page.getByRole('heading', { name: 'AL-001' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
@@ -83,8 +83,8 @@ test('own inventory: add with photo, refresh, edit, match, delete', async ({ pag
 test('bad entries and bad photos explain themselves and keep other input', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Find matches' }).click()
-  await expect(page.getByLabel('Part name')).toBeFocused()
-  await expect(page.getByLabel('Part name')).toHaveAccessibleDescription('Enter a part name.')
+  await expect(page.getByLabel('Material', { exact: true })).toBeFocused()
+  await expect(page.getByLabel('Material', { exact: true })).toHaveAccessibleDescription('Choose a material.')
   await fillPart(page, { ...PART, width: '1e3' })
   await expect(page.getByLabel('Width ↔')).toHaveAccessibleDescription('Use digits only, like 180 or 3.175.')
   await expect(page.getByLabel('Part name')).toHaveValue('Sensor plate')
@@ -630,4 +630,109 @@ test('the 3D rack says so when every piece is used', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'No available pieces' })).toBeVisible()
   await page.getByRole('button', { name: 'Show List view' }).click()
   await expect(page.getByLabel('List', { exact: true })).toBeChecked()
+})
+
+test('the part name is optional', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first piece' }).click()
+  await fillPiece(page, { ...PLATE, width: '300', height: '300' })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
+  await fillPart(page, { ...PART, name: '' })
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
+  await expect(page.locator('title', { hasText: 'Unnamed part on AL-001' }).first()).toBeAttached()
+})
+
+test('with no exact thickness, the thicknesses you have are offered', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first piece' }).click()
+  await fillPiece(page, { ...PLATE, thickness: '1.5', width: '300', height: '300' })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
+  await fillPart(page, PART)
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  const options = page.getByTestId('thickness-options')
+  await expect(options).toContainText('Thicknesses you have')
+  await options.getByRole('button', { name: /1\.5 mm, 1 piece fits/ }).click()
+  await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
+  await expect(page.getByTestId('thickness-note')).toBeVisible()
+})
+
+test('Save and add another keeps material, thickness and location', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first piece' }).click()
+  await fillPiece(page, PLATE)
+  await page.getByRole('button', { name: 'Save and add another' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(page.getByTestId('saved-another')).toContainText('AL-001 saved')
+  await expect(dialog.getByLabel('Piece ID')).toHaveValue('AL-002')
+  await expect(dialog.getByLabel('Clear width')).toHaveValue('')
+  await expect(dialog.getByLabel('Thickness')).toHaveValue('3.175')
+  await expect(dialog.getByLabel('Location')).toHaveValue('Rack B / Bin 2')
+  await fillPiece(page, { width: '50', height: '60' })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('link', { name: 'Inventory' }).click()
+  await expect(page.getByRole('heading', { name: 'AL-002' })).toBeVisible()
+  await page.getByLabel('Status').selectOption('used')
+  await expect(page.getByText('Nothing matches that search')).toBeVisible()
+})
+
+test('on a phone, choosing another piece brings the answer back into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSample(page)
+  const show = page.getByRole('button', { name: /^Show .* in the drawing$/ }).first()
+  await show.scrollIntoViewIfNeeded()
+  await show.click()
+  const title = page.locator('#result-title')
+  await expect.poll(() => title.evaluate((h) => h.getBoundingClientRect().top >= -1 && h.getBoundingClientRect().top < window.innerHeight * 0.4)).toBe(true)
+})
+
+test('a thickness that fits nothing still leaves the others on offer', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first piece' }).click()
+  await fillPiece(page, { ...PLATE, thickness: '1.5', width: '50', height: '50' })
+  await page.getByRole('button', { name: 'Save and add another' }).click()
+  await expect(page.getByTestId('saved-another')).toBeVisible()
+  await fillPiece(page, { thickness: '6.35', width: '300', height: '300' })
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
+  await fillPart(page, PART)
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  const options = page.getByTestId('thickness-options')
+  await expect(options).toContainText('6.35 mm (1 fits)')
+  await options.getByRole('button', { name: /^1\.5 mm, none fit/ }).click()
+  await expect(options).toContainText('Other thicknesses')
+  await expect(options.getByRole('button', { name: /^1\.5 mm/ })).toHaveCount(0)
+  await options.getByRole('button', { name: /^6\.35 mm, 1 piece fits/ }).click()
+  await expect(heading(page)).toHaveText('Check Rack B / Bin 2 first')
+})
+
+test('on a phone, typing a new size never scrolls the box away', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSample(page)
+  for (const id of ['#part-width', '#part-thickness', '#part-quantity', '#part-margin']) {
+    const box = page.locator(id)
+    await box.click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('1')
+    // Long enough for a smooth scroll to have happened.
+    await page.waitForTimeout(700)
+    await expect(box).toBeFocused()
+    await expect(box).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Backspace')
+  }
+})
+
+test('on a phone, the rotation switch on the form brings the answer into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openSample(page)
+  const box = page.locator('#part-rotation')
+  await box.scrollIntoViewIfNeeded()
+  await box.click()
+  await expect(heading(page)).toHaveText('Check B2 first')
+  await expect(heading(page)).toBeInViewport()
 })

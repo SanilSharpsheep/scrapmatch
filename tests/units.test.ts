@@ -84,10 +84,15 @@ describe('percent labels', () => {
 
 describe('the whole form', () => {
   it('collects every error at once and trims names', () => {
-    const bad = validateRequest({ ...SAMPLE_REQUEST, partName: '   ', materialKey: 'steel', width: '0', margin: '' })
+    const bad = validateRequest({ ...SAMPLE_REQUEST, partName: 'x'.repeat(81), materialKey: 'steel', width: '0', margin: '' })
     expect(bad.ok).toBe(false)
     if (!bad.ok) expect(Object.keys(bad.errors).sort()).toEqual(['margin', 'materialKey', 'partName', 'width'])
     expect(request({ partName: '  Plate  ' }).partName).toBe('Plate')
+  })
+
+  it('does not need a part name', () => {
+    expect(request({ partName: '' }).partName).toBe('Unnamed part')
+    expect(request({ partName: '   ' }).partName).toBe('Unnamed part')
   })
 
   it('picks the next unused ID for a material', () => {

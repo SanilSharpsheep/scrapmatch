@@ -378,10 +378,10 @@ export function App() {
           takenIds={[...data.stock.map((s) => s.displayId), ...data.history.map((h) => h.stock.displayId)]}
           note={sample ? 'Sample data. This piece disappears when you reset or leave the sample.' : undefined}
           onClose={() => setDialog(null)}
-          onSave={async (input) => {
+          onSave={async (input, another) => {
             if (dialog.stock) await store.updateStock(dialog.stock.id, dialog.stock.revision, input)
             else await store.addStock(input, dialog.leftoverOf?.id)
-            setDialog(null)
+            if (!another) setDialog(null)
             tell(
               `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
             )

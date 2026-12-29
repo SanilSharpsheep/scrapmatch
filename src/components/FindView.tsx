@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
-import { lengthText, type Unit } from '../domain/inches'
-import { areaOf, canDraw, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces } from '../domain/match'
+import { formatLength, lengthText, type Unit } from '../domain/inches'
+import { areaOf, availableThicknesses, canDraw, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
+import { materialLabel } from '../domain/materials'
 import { prefersReducedMotion } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { HeroStage } from '../stage/HeroStage'
@@ -82,6 +83,19 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     if (window.matchMedia('(max-width: 700px)').matches) heading.current.scrollIntoView({ block: 'start' })
   }, [focusResult])
 
+  /** On a phone the form, the answer and the list are stacked. Bring the answer into view without moving focus. */
+  const revealResult = () => {
+    if (!window.matchMedia('(max-width: 700px)').matches) return
+    window.requestAnimationFrame(() => {
+      const el = heading.current
+      if (!el) return
+      const top = el.getBoundingClientRect().top
+      // Already near the top of the screen: leave it alone.
+      if (top >= 0 && top < window.innerHeight * 0.4) return
+      el.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+    })
+  }
+
   const change = (update: Partial<RequestDraft>, borrowed?: Finder['borrowed']) => {
     stopPlayback()
     const next = { ...draft, ...update }
@@ -94,6 +108,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       // Typing a thickness makes it the person's own again.
       borrowed: update.thickness === undefined ? old.borrowed : borrowed,
     }))
+    // Only the switch. Scrolling while someone types would take the box away from them.
+    if (submitted && update.allowRotation !== undefined) revealResult()
     if (update.allowRotation && submitted && !prefersReducedMotion()) {
       const parsed = validateRequest(next)
       if (parsed.ok && findMatches(inventory, parsed.value).matches[0]?.orientation === 90) playTurn(90)
@@ -117,6 +133,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const select = (stockId: string) => {
     stopPlayback()
     setFinder((old) => ({ ...old, selectedId: stockId }))
+    revealResult()
   }
   const showFromList = (stockId: string) => {
     select(stockId)
@@ -248,7 +265,10 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               }}
               onReplay={() => playTurn(defaultOrientation(subject))}
               onRotation={(allowRotation) => change({ allowRotation })}
-              onQuantity={(quantity) => change({ quantity: String(quantity) })}
+              onQuantity={(quantity) => {
+                change({ quantity: String(quantity) })
+                revealResult()
+              }}
               onUse={() => subject.kind === 'match' && onUse(subject, request)}
             />
             {subject.kind === 'match' && <PickSlip match={subject} request={request} zero={readZero(draft.zero)} sample={sample} />}
@@ -257,9 +277,10 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
           <NoMatch
             headingRef={heading}
             result={result}
-            quantity={request.quantity}
+            request={request}
             thicknessNote={thicknessNote}
             inventory={inventory}
+            onThickness={borrowThickness}
             onAllowRotation={() => change({ allowRotation: true })}
             onAdd={onAdd}
             onSample={sample ? undefined : onSample}
@@ -300,12 +321,13 @@ function announce(result: MatchResult | undefined, request: PartRequest | undefi
   return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request, unit)} It uses ${formatPercent(best.utilization)} of the piece.`
 }
 
-function NoMatch({ headingRef, result, quantity, thicknessNote, inventory, onAllowRotation, onAdd, onSample }: {
+function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThickness, onAllowRotation, onAdd, onSample }: {
   headingRef: React.Ref<HTMLHeadingElement>
   result: MatchResult
-  quantity: number
+  request: PartRequest
   thicknessNote?: string
   inventory: Stock[]
+  onThickness: (stock: Stock) => void
   onAllowRotation: () => void
   onAdd: () => void
   onSample?: () => void
@@ -313,6 +335,14 @@ function NoMatch({ headingRef, result, quantity, thicknessNote, inventory, onAll
   const n = result.unlockedByRotation
   const room = roomAcrossPieces(result)
   const nothingLeft = inventory.length > 0 && inventory.every((s) => s.status === 'used')
+  const unit = useUnit()
+  const { quantity } = request
+  const thicknesses = availableThicknesses(inventory, request.materialKey)
+  const exact = thicknesses.some((t) => t.thicknessUm === request.thicknessUm)
+  // Still offered when a borrowed thickness fits nothing either, so nobody gets stuck on it.
+  const others = thicknesses
+    .filter((t) => t.thicknessUm !== request.thicknessUm)
+    .map((t) => ({ ...t, fits: findMatches(inventory, { ...request, thicknessUm: t.thicknessUm }).matches.length }))
   return (
     <section className="panel empty">
       <h2 ref={headingRef} tabIndex={-1}>
@@ -335,6 +365,36 @@ function NoMatch({ headingRef, result, quantity, thicknessNote, inventory, onAll
         <p className="notice notice-warning result-note" data-testid="thickness-note">
           {thicknessNote}
         </p>
+      )}
+      {!nothingLeft && inventory.length > 0 && (!exact || others.length > 0) && (
+        <div className="thickness-options" data-testid="thickness-options">
+          {others.length === 0 ? (
+            <p>You have no available {materialLabel(request.materialKey)} pieces. Check the material, or add one.</p>
+          ) : (
+            <>
+              <p>
+                {exact
+                  ? `Other thicknesses of ${materialLabel(request.materialKey)} you have:`
+                  : `No available ${materialLabel(request.materialKey)} piece is ${formatLength(request.thicknessUm, unit)} ${unit} thick. Thicknesses you have:`}
+              </p>
+              <ul className="chip-row">
+                {others.map((t) => (
+                  <li key={t.thicknessUm}>
+                    <button
+                      type="button"
+                      className="button small"
+                      aria-label={`${formatLength(t.thicknessUm, unit)} ${unit}, ${t.fits === 0 ? 'none fit' : plural(t.fits, 'piece fits', 'pieces fit')}. Search again at this thickness`}
+                      onClick={() => onThickness(t.example)}
+                    >
+                      {formatLength(t.thicknessUm, unit)} {unit} <span className="quiet">({t.fits === 0 ? 'none fit' : plural(t.fits, 'fits', 'fit')})</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="quiet">Pick one to search again at that thickness. Check that the part can really be made from it.</p>
+            </>
+          )}
+        </div>
       )}
       <div className="button-row">
         {n > 0 && (

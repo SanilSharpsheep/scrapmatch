@@ -20,6 +20,17 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## What changed in 1.10
+
+From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
+
+- The part name is optional. Left empty, the part is called "Unnamed part".
+- When nothing fits, the answer lists the other thicknesses you have of that material and how many pieces would fit at each one. One tap searches again at that thickness.
+- On a phone, choosing another piece or switching rotation scrolls the answer back into view. Typing never scrolls the page.
+- **Save and add another** keeps the material, thickness and location, and suggests the next ID.
+- Inventory has a Status filter, and the search also finds material names.
+- Which pieces fit, and in what order, has not changed.
+
 ## What changed in 1.9
 
 - The pick slip is now a **setup sheet**. **Print setup sheet** adds a part for the machine: where every part sits, measured from a zero corner, and a checklist for before you cut.
@@ -265,6 +276,10 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+### Results for 1.10
+
+December 28, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 286 unit tests passed. All 90 browser journeys passed in development and again against the built app. Not tested: real phones, Safari, Firefox, screen readers, printers, or students with real scrap.
 
 ### Windows results for 1.5.0
 

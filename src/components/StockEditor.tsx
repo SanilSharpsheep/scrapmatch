@@ -20,7 +20,8 @@ interface Props {
   leftoverOf?: Reuse
   takenIds: string[]
   note?: string
-  onSave: (input: StockInput) => Promise<void>
+  /** another is true for Save and add another, which keeps the dialog open. */
+  onSave: (input: StockInput, another?: boolean) => Promise<void>
   onClose: () => void
 }
 
@@ -56,6 +57,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
   const [errors, setErrors] = useState<Errors<StockDraft>>({})
   const [problem, setProblem] = useState<string>()
   const [saving, setSaving] = useState(false)
+  const [justSaved, setJustSaved] = useState<string>()
   const saveStarted = useRef(false)
   const form = useRef<HTMLFormElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -94,7 +96,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
     }
   }
 
-  const submit = async () => {
+  const submit = async (another = false) => {
     if (saveStarted.current) return
     const checked = validateStock(draft)
     if (!checked.ok) {
@@ -106,7 +108,26 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
     setSaving(true)
     setProblem(undefined)
     try {
-      await onSave({ ...checked.value, ...(photo ? { photo } : {}), ...(sizeFrom ? { sizeFrom } : {}) })
+      await onSave({ ...checked.value, ...(photo ? { photo } : {}), ...(sizeFrom ? { sizeFrom } : {}) }, another)
+      if (another) {
+        // Keep what pieces cut from one sheet usually share. Clear what is different each time.
+        const taken = [...takenIds, checked.value.displayId]
+        setDraft((old) => ({
+          ...old,
+          displayId: isMaterialKey(old.materialKey) ? nextDisplayId(old.materialKey, taken) : '',
+          width: '',
+          height: '',
+        }))
+        setOwnId(false)
+        setPhoto(undefined)
+        setSizeFrom(undefined)
+        setPhotoState({})
+        setErrors({})
+        setJustSaved(checked.value.displayId)
+        saveStarted.current = false
+        setSaving(false)
+        window.requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('#stock-width')?.focus())
+      }
     } catch (error) {
       if (error instanceof StoreProblem && error.code === 'duplicate-id') {
         setErrors({ displayId: error.message })
@@ -131,6 +152,12 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
         }}
       >
         {note && <p className="notice notice-sample">{note}</p>}
+        <p className="visually-hidden" role="status">{justSaved ? `${justSaved} saved.` : ''}</p>
+        {justSaved && (
+          <p className="notice notice-sample" data-testid="saved-another">
+            {justSaved} saved. Material, thickness and location are kept for the next piece.
+          </p>
+        )}
         <div className="measure-help">
           <MeasureFigure />
           <p>
@@ -214,6 +241,11 @@ export function StockEditor({ stock, leftoverOf, takenIds, note, onSave, onClose
           <button type="submit" className="button primary" disabled={saving || photoState.busy}>
             {saving ? 'Saving' : 'Save'}
           </button>
+          {!stock && !leftoverOf && (
+            <button type="button" className="button" disabled={saving || photoState.busy} onClick={() => void submit(true)}>
+              Save and add another
+            </button>
+          )}
           <button type="button" className="button" onClick={onClose}>
             Cancel
           </button>
