@@ -1,5 +1,5 @@
 import { isClampSides } from './cutter'
-import { convertPrice, convertText, parseLength, parsePriceIn, type Rounding, type Unit } from './inches'
+import { convertPrice, convertText, parseLength, parsePriceIn, UM_PER_INCH, type Rounding, type Unit } from './inches'
 import { isMaterialKey } from './materials'
 import type { MaterialKey, PartRequest, StockInput } from './types'
 import { parseQuantity, type Parsed } from './units'
@@ -187,4 +187,48 @@ export function validateStock(draft: StockDraft): Validated<Omit<StockInput, 'ph
       bin,
     },
   }
+}
+
+/** Longer than any sheet a team is likely to own (8 feet), or thicker than any sheet stock (2 inches). */
+const HUGE_SIDE_UM = 96 * UM_PER_INCH
+const HUGE_THICKNESS_UM = 2 * UM_PER_INCH
+/** Below these, a number makes no sense as millimeters either. */
+const MIN_SIDE_MM_UM = 25_000
+const MIN_THICKNESS_MM_UM = 500
+
+type Sizes = Pick<StockInput, 'thicknessUm' | 'widthUm' | 'heightUm'>
+
+/**
+ * Someone with a metric ruler can leave the form on inches and type 300 x 150.
+ * When the inches are not believable, this gives the sizes the same numbers
+ * would mean in millimeters. A size that only makes sense in inches stays in inches.
+ */
+export function maybeMillimeters(draft: StockDraft): Sizes | undefined {
+  if (unitOf(draft) !== 'in') return undefined
+  const typed = validateStock(draft)
+  if (!typed.ok) return undefined
+  const { thicknessUm, widthUm, heightUm } = typed.value
+  if (Math.max(widthUm, heightUm) <= HUGE_SIDE_UM && thicknessUm <= HUGE_THICKNESS_UM) return undefined
+  const mm = (text: string, least: number) => {
+    const parsed = parseLength(text, 'mm', 'nearest')
+    return parsed.ok && parsed.value >= least ? parsed.value : undefined
+  }
+  const [w, h] = [mm(draft.width, MIN_SIDE_MM_UM), mm(draft.height, MIN_SIDE_MM_UM)]
+  const sides = w !== undefined && h !== undefined ? { widthUm: w, heightUm: h } : { widthUm, heightUm }
+  const found = { ...sides, thicknessUm: mm(draft.thickness, MIN_THICKNESS_MM_UM) ?? thicknessUm }
+  return found.widthUm === widthUm && found.heightUm === heightUm && found.thicknessUm === thicknessUm ? undefined : found
+}
+
+/** Ignores capitals and spaces, but keeps "1 1" and "11" apart. */
+const placeKey = (bin: string): string =>
+  bin
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/(?<!\d) | (?!\d)/g, '')
+
+/** The name already in use when the typed one only differs in capitals or spaces, so "shelf1" lands on "Shelf 1". */
+export function sameLocation(typed: string, known: readonly string[]): string {
+  if (known.includes(typed)) return typed
+  return known.find((bin) => placeKey(bin) === placeKey(typed)) ?? typed
 }

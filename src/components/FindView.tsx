@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
 import { formatLength, lengthText, type Unit } from '../domain/inches'
-import { areaOf, availableThicknesses, canDraw, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces } from '../domain/match'
+import { areaOf, availableThicknesses, canDraw, CUTTER_ROOM_UM, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces, roomBeside, smallerIfTurned } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
@@ -124,9 +124,10 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     )
     setFocusResult((n) => n + 1)
   }
+  /** Pressing Find matches makes everything in the form the person's own, so a note about an earlier search goes. */
   const submit = (): boolean => {
     stopPlayback()
-    setFinder((old) => ({ ...old, attempted: true, submitted: old.submitted || checked.ok }))
+    setFinder((old) => ({ ...old, attempted: true, submitted: old.submitted || checked.ok, borrowed: checked.ok ? undefined : old.borrowed }))
     if (checked.ok) setFocusResult((n) => n + 1)
     return checked.ok
   }
@@ -139,6 +140,13 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     select(stockId)
     const isMiss = result?.rejections.some((r) => r.stock.id === stockId)
     if (isMiss) setFocusResult((n) => n + 1)
+  }
+
+  /** Open the optional part of the form and put the cursor in the cutter box. */
+  const askCutter = () => {
+    const box = document.getElementById('part-cutter')
+    box?.closest('details')?.setAttribute('open', '')
+    box?.focus()
   }
 
   const form = (heading: React.ReactNode) => (
@@ -192,6 +200,9 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     lender && finder.borrowed && explainBorrowedThickness(lender.displayId, lender.thicknessUm, finder.borrowed.typedUm, unit)
   const nearMiss = result?.rejections.find((r) => isNearMiss(r))
   const rank = result && subject?.kind === 'match' ? result.matches.indexOf(subject) : 0
+  const turnFor = request && result?.matches[0] && subject?.kind === 'match' ? smallerIfTurned(inventory, request, result.matches[0]) : undefined
+  // A typed 0 counts as an answer: a laser or a shear needs no room.
+  const cutterRoomUm = request && subject?.kind === 'match' && !draft.cutter?.trim() ? roomBeside(subject, request) : undefined
   const keeps =
     result && subject?.kind === 'match'
       ? result.matches.slice(rank + 1).find((m) => areaOf(m.stock) > areaOf(subject.stock))
@@ -229,10 +240,13 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               rank={rank}
               total={result.matches.length}
               keeps={keeps}
+              turnFor={turnFor}
+              cutterRoomUm={cutterRoomUm !== undefined && cutterRoomUm < CUTTER_ROOM_UM ? cutterRoomUm : undefined}
+              onCutter={askCutter}
               nudges={
                 result.matches.length > 0 && (
                   <>
-                    {result.unlockedByRotation > 0 && (
+                    {result.unlockedByRotation > 0 && !turnFor && (
                       <span className="nudge">
                         <span>{plural(result.unlockedByRotation, 'more piece fits', 'more pieces fit')} if the part can be turned.</span>{' '}
                         <button type="button" className="nudge-button" onClick={() => change({ allowRotation: true })}>

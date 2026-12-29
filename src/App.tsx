@@ -376,6 +376,7 @@ export function App() {
           stock={dialog.stock}
           leftoverOf={dialog.leftoverOf}
           takenIds={[...data.stock.map((s) => s.displayId), ...data.history.map((h) => h.stock.displayId)]}
+          locations={[...new Set(data.stock.map((s) => s.bin))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))}
           note={sample ? 'Sample data. This piece disappears when you reset or leave the sample.' : undefined}
           onClose={() => setDialog(null)}
           onSave={async (input, another) => {

@@ -1,4 +1,4 @@
-import { edgeSpace } from './cutter'
+import { clampReach, edgeSpace } from './cutter'
 import type {
   MaterialKey,
   Match,
@@ -154,10 +154,30 @@ export function findMatches(inventory: readonly Stock[], request: PartRequest): 
 export const defaultOrientation = (subject: Match | SizeRejection): Orientation =>
   subject.kind === 'match' ? subject.orientation : subject.closest.orientation
 
+/**
+ * With rotation off: the smaller piece that would be the answer if the part
+ * could be turned. Nothing when turning would not save a bigger piece.
+ */
+export function smallerIfTurned(inventory: readonly Stock[], request: PartRequest, best: Match): Match | undefined {
+  if (request.allowRotation) return undefined
+  const [turned] = findMatches(inventory, { ...request, allowRotation: true }).matches
+  return turned && areaOf(turned.stock) < areaOf(best.stock) ? turned : undefined
+}
+
 /** Less than this much to spare, both sides together, deserves a warning. */
 export const TIGHT_UM = 2000
 
 export const isTight = (match: Match): boolean => Math.min(match.residualXUm, match.residualYUm) < TIGHT_UM
+
+/** The widest common router bit, 3/8 inch. Less room than this beside a part, and the cutter may not fit. */
+export const CUTTER_ROOM_UM = 9525
+
+/** Clear space on the tighter pair of sides, from the part to the edge of the piece or to the clamps, with the part in the middle. */
+export function roomBeside(match: Match, request: PartRequest): number {
+  const edge = edgeSpace(request)
+  const reach = clampReach(request)
+  return Math.floor(Math.min(match.residualXUm / 2 + edge.xUm - reach.xUm, match.residualYUm / 2 + edge.yUm - reach.yUm))
+}
 
 /** A miss so small that measuring the piece again could change the answer. */
 export const isNearMiss = (r: Rejection): boolean => r.reason === 'size' && missBy(r.closest) <= TIGHT_UM

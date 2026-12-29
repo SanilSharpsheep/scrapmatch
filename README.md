@@ -31,6 +31,14 @@ From a teammate's review of the app on an emulated phone screen and of the code.
 - Inventory has a Status filter, and the search also finds material names.
 - Which pieces fit, and in what order, has not changed.
 
+1.10.1 fixes slips made by an AI agent that tried the app as a first-time user. It was not a test with students.
+
+- When a smaller piece would fit if the part were turned, the answer says so with a button above **Mark as used**.
+- Sizes too big to be inches, like 300 × 150, are questioned before they are saved. One tap saves them as millimeters.
+- With under 3/8 inch beside the part and no cutter size typed, the answer asks for one. Type 0 if your tool needs no room.
+- The location box suggests places already in use. A new piece in "shelf1" goes on "Shelf 1".
+- Pressing **Find matches** clears the note about a thickness from an earlier search.
+
 ## What changed in 1.9
 
 - The pick slip is now a **setup sheet**. **Print setup sheet** adds a part for the machine: where every part sits, measured from a zero corner, and a checklist for before you cut.
@@ -277,9 +285,9 @@ $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
 
-### Results for 1.10
+### Results for 1.10.1
 
-December 28, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 286 unit tests passed. All 90 browser journeys passed in development and again against the built app. Not tested: real phones, Safari, Firefox, screen readers, printers, or students with real scrap.
+December 28, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 294 unit tests passed. All 95 browser journeys passed in development and again against the built app. Not tested: real phones, Safari, Firefox, screen readers, printers, or students with real scrap.
 
 ### Windows results for 1.5.0
 

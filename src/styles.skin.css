@@ -869,3 +869,24 @@ code {
 /* Thicknesses on offer when nothing matches at the typed one. */
 .thickness-options { margin: 0.75rem 0; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0.5rem 0; padding: 0; }
+
+/* A better answer one tap away, so it must not read as small print. */
+.result-head > .turn-offer,
+.result-head > .cutter-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+/* Slim on a wide screen, so the whole drawing still shows without scrolling. */
+.result-head > .turn-offer { margin-top: 4px; padding: 0 2px 0 14px; border-block-width: 0; }
+@media (max-width: 700px) {
+  .result-head > .turn-offer { padding: 8px 14px; }
+}
+.result-head > .quiet:empty { display: none; }
+.turn-offer > p,
+.cutter-hint > p { flex: 1 1 260px; }
+.unit-question .button-row { margin: 10px 0; }

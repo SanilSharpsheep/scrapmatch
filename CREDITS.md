@@ -51,7 +51,7 @@ The logo, drawings and measuring illustration are original SVG made for this pro
 
 ## Added in 1.10
 
-A teammate reviewed the app with Claude's help and suggested the changes. The code and its tests were written by Claude (Anthropic).
+A teammate reviewed the app with Claude's help and suggested the changes. The code and its tests were written by Claude (Anthropic). The 1.10.1 fixes came from a Claude agent trying the app without knowing it.
 
 ## Added in 1.8 and 1.9
 

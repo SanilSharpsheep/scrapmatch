@@ -8,7 +8,7 @@ test('sample journey: rotate, compare, use, undo, reset', async ({ page }) => {
   await expect(textVersion(page)).toHaveText(
     'AL-021 in A1. The part as entered is 180 × 80 mm and the usable area is 240 × 140 mm inside the margin. It fits.',
   )
-  await expect(page.getByText('1 more piece fits if the part can be turned.')).toBeVisible()
+  await expect(page.getByTestId('turn-offer')).toContainText('A smaller piece fits if you turn the part.')
 
   // Turning rotation on first shows the miss, then the fit. No false fit between.
   await rotation(page).check()
