@@ -17,7 +17,7 @@ export function PageProblem() {
     <main className="page">
       <div className="panel empty" role="alert">
         <h1>Something went wrong</h1>
-        <p>ScrapMatch had a problem and could not show this page. Refreshing usually fixes it. The pieces you already saved were not deleted.</p>
+        <p>ScrapMatch had a problem and could not show this page. Refreshing usually fixes it. Your saved pieces should still be there, but anything you were typing may need to be typed again.</p>
         <button type="button" className="button primary" onClick={() => window.location.reload()}>
           Refresh the page
         </button>
