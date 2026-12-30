@@ -23,7 +23,7 @@ import type { Unit } from './domain/inches'
 import { isLabelHash, readLabelHash } from './domain/label'
 import { convertDraft, EMPTY_REQUEST, isBlank } from './domain/request'
 import type { Match, PartRequest, Reuse, Stock } from './domain/types'
-import { focusSoon, useStoreState } from './lib/hooks'
+import { focusInView, focusSoon, useStoreState } from './lib/hooks'
 import { endTour, startTour } from './lib/tour'
 import { rememberedUnit, rememberUnit, UnitContext } from './lib/unit'
 
@@ -151,7 +151,7 @@ export function App() {
   useEffect(() => {
     document.title = `${gated ? 'Sign in' : view === 'piece' ? 'Scanned label' : VIEWS[view]} | ScrapMatch`
     if (firstView.current) firstView.current = false
-    else document.getElementById('view-title')?.focus()
+    else focusInView(document.getElementById('view-title'))
   }, [view, gated])
 
   // Remember the half-finished personal form between visits.
@@ -207,7 +207,7 @@ export function App() {
     <UnitContext value={unit}>
       <MaterialSprite />
       {front && <Blueprint />}
-      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('view-title')?.focus() }}>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); focusInView(document.getElementById('view-title')) }}>
         Skip to content
       </a>
       <header className={`top${signedIn ? ' has-who' : ''}`}>
@@ -468,7 +468,7 @@ function NoticeBar({ notice, onUndo, onLeftover }: {
   onLeftover: (reuse: Reuse) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => ref.current?.focus(), [])
+  useEffect(() => focusInView(ref.current), [])
   return (
     <div ref={ref} tabIndex={-1} className={`notice notice-bar ${notice.problem ? 'notice-warning' : 'notice-ok'}`} data-testid="notice">
       {notice.problem ? <TriangleAlert className="notice-icon" size={22} aria-hidden="true" /> : <CircleCheck className="notice-icon" size={22} aria-hidden="true" />}

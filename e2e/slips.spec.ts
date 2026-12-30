@@ -102,3 +102,23 @@ test('a location typed another way lands on the shelf that is already there', as
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('AL-002 updated in SHELF 1.')).toBeVisible()
 })
+
+test('backing out of the photo picker keeps the form and what was typed', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('button', { name: 'Add piece', exact: true }).click()
+  const width = page.getByRole('dialog', { name: 'Add piece' }).getByLabel('Clear width')
+  await width.fill('123')
+  // The event a browser sends when someone closes the picker without choosing.
+  const backOut = () => page.locator('dialog[open]').last().locator('input[type=file]').dispatchEvent('cancel', { bubbles: true })
+  await backOut()
+  await expect(width).toHaveValue('123')
+  await page.getByRole('button', { name: /Estimate from a photo/ }).click()
+  await backOut()
+  await expect(page.getByRole('dialog', { name: 'Estimate size from a photo' })).toBeVisible()
+  // Escape still closes one window at a time.
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Estimate size from a photo' })).toHaveCount(0)
+  await expect(width).toHaveValue('123')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})

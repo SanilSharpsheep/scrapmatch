@@ -8,7 +8,7 @@ import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { materialLabel } from '../domain/materials'
-import { prefersReducedMotion } from '../lib/hooks'
+import { focusInView, prefersReducedMotion } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { HeroStage } from '../stage/HeroStage'
 import { ExampleFigure } from './ExampleFigure'
@@ -148,7 +148,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const askCutter = () => {
     const box = document.getElementById('part-cutter')
     box?.closest('details')?.setAttribute('open', '')
-    box?.focus()
+    focusInView(box)
   }
 
   const form = (heading: React.ReactNode) => (

@@ -26,13 +26,21 @@ export function useElementSize<T extends Element>(): [RefObject<T | null>, { wid
 export const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Moves focus and makes sure the person can see where it went. Safari often moves focus without scrolling to it. */
+export function focusInView(element: HTMLElement | null | undefined): void {
+  if (!element) return
+  element.focus({ preventScroll: true })
+  const { top, bottom } = element.getBoundingClientRect()
+  if (top < 0 || bottom > window.innerHeight) element.scrollIntoView({ block: 'center' })
+}
+
 /** After a failed submit, put the cursor on the first field that needs fixing. */
 export function focusFirstError(form: HTMLElement | null): void {
-  requestAnimationFrame(() => form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+  requestAnimationFrame(() => focusInView(form?.querySelector<HTMLElement>('[aria-invalid="true"]')))
 }
 
 /** Moves keyboard focus once the next screen is drawn, for when the button that was pressed goes away. */
-export const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0)
+export const focusSoon = (id: string) => window.setTimeout(() => focusInView(document.getElementById(id)), 0)
 
 /** True on a phone-sized screen. */
 export function useIsNarrow(maxWidth = 600): boolean {
