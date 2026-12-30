@@ -219,13 +219,14 @@ export function maybeMillimeters(draft: StockDraft): Sizes | undefined {
   return found.widthUm === widthUm && found.heightUm === heightUm && found.thicknessUm === thicknessUm ? undefined : found
 }
 
-/** Ignores capitals and spaces, but keeps "1 1" and "11" apart. */
+const isDigit = (char: string | undefined): boolean => char !== undefined && char >= '0' && char <= '9'
+/** Ignores capitals and spaces, but keeps "1 1" and "11" apart. Written without a lookbehind, which iPhones before iOS 16.4 cannot read. */
 const placeKey = (bin: string): string =>
   bin
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ')
-    .replace(/(?<!\d) | (?!\d)/g, '')
+    .replace(/ /g, (space, at: number, all: string) => (isDigit(all[at - 1]) && isDigit(all[at + 1]) ? space : ''))
 
 /** The name already in use when the typed one only differs in capitals or spaces, so "shelf1" lands on "Shelf 1". */
 export function sameLocation(typed: string, known: readonly string[]): string {

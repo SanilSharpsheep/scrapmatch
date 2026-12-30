@@ -84,3 +84,81 @@ test('the front page sits on the blueprint, and the working pages do not', async
   await expect(heading(page)).toHaveText('Check A1 first')
   await expect(page.locator('.blueprint')).toHaveCount(0)
 })
+
+test('the word that swings in never covers the buttons in the top bar', async ({ page }) => {
+  for (const width of [1024, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const who of [null, '{"name":"Alex","team":"Test team"}']) {
+      await page.goto('/')
+      await page.evaluate((who) => (who ? localStorage.setItem('scrapmatch.profile', who) : localStorage.clear()), who)
+      await page.reload()
+      // Every moment of the swing, not just the ones a test happens to catch.
+      const covered = await page.evaluate(() => {
+        const swing = document.querySelector('h1 em')!.getAnimations()[0]
+        swing.pause()
+        const found: string[] = []
+        for (let t = 0; t <= 1150; t += 50) {
+          swing.currentTime = t
+          for (const el of document.querySelectorAll('.top button, .top .unit-switch label, .top a')) {
+            const b = el.getBoundingClientRect()
+            const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+            if (!hit || !el.contains(hit)) found.push(`${el.textContent} at ${t} ms`)
+          }
+        }
+        return found
+      })
+      expect(covered, `${width} px wide, ${who ? 'signed in' : 'signed out'}`).toEqual([])
+    }
+  }
+})
+
+test('the tour speaks in the unit on screen', async ({ page }) => {
+  await page.goto('/#sample')
+  await page.getByRole('radio', { name: 'in, inches' }).check({ force: true })
+  await page.getByRole('button', { name: 'Guided tour' }).click()
+  await expect(page.locator(popover)).toContainText('a 7.087 × 3.15 in plate from 1/8 in aluminum')
+  await expect(page.locator(popover)).not.toContainText('mm')
+})
+
+test('a tour that is still loading does not open on another page', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route(/driver/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/#sample')
+  await page.getByRole('button', { name: 'Guided tour' }).click()
+  await page.getByRole('link', { name: 'Inventory', exact: true }).click()
+  await expect(page.locator('#view-title')).toHaveText('Inventory')
+  release()
+  await page.waitForTimeout(2500)
+  await expect(page.locator(popover)).toHaveCount(0)
+})
+
+test.describe('when part of the app cannot be downloaded', () => {
+  test.use({ allow: /Failed to (load|fetch)|dynamically imported|module script|preload|error occurred|Safety/i })
+
+  test('the tour says so', async ({ page }) => {
+    await page.route(/driver/, (route) => route.abort())
+    await page.goto('/#sample')
+    await page.getByRole('button', { name: 'Guided tour' }).click()
+    await expect(page.getByTestId('notice')).toContainText('The tour could not load')
+  })
+
+  test('the page stays up without the 3D view', async ({ page }) => {
+    await page.route(/Stage3D/, (route) => route.abort())
+    await page.goto('/')
+    await expect(page.getByText('The 3D view could not load')).toBeVisible()
+    await page.getByRole('button', { name: 'Try sample project' }).click()
+    await page.getByRole('button', { name: 'Watch it in 3D' }).click()
+    await expect(page.getByText('The 3D view could not load')).toBeVisible()
+    await page.getByRole('button', { name: 'Show drawing' }).click()
+    await expect(heading(page)).toHaveText('Check A1 first')
+    await page.getByRole('link', { name: 'Inventory', exact: true }).click()
+    await page.getByText('3D', { exact: true }).click()
+    await expect(page.getByText('The 3D view could not load')).toBeVisible()
+    await page.getByText('List', { exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Edit AL-014' })).toBeVisible()
+  })
+})

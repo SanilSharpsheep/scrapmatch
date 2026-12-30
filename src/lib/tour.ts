@@ -1,15 +1,25 @@
 import type { Driver } from 'driver.js'
+import { formatLength, formatSize, type Unit } from '../domain/inches'
 import { prefersReducedMotion } from './hooks'
 
 let running: Driver | undefined
+/** Goes up when a tour starts or ends, so one that was still loading knows it is no longer wanted. */
+let latest = 0
 
 /**
  * Six stops on the sample rack, using the real buttons and the real answer.
- * The code for it loads only when someone asks for the tour.
+ * The code for it loads only when someone asks for the tour. False when it could not load.
  */
-export async function startTour(): Promise<void> {
-  const [{ driver }] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css')])
+export async function startTour(unit: Unit): Promise<boolean> {
+  const mine = ++latest
   running?.destroy()
+  let driver
+  try {
+    ;[{ driver }] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css')])
+  } catch {
+    return mine !== latest
+  }
+  if (mine !== latest) return true
   const still = prefersReducedMotion()
   const tour = driver({
     animate: !still,
@@ -29,7 +39,7 @@ export async function startTour(): Promise<void> {
         element: '.finder-form .request',
         popover: {
           title: 'The part you need',
-          description: 'We want to cut a 180 × 80 mm plate from 3.175 mm aluminum. The pieces in this sample are made up.',
+          description: `We want to cut a ${formatSize(180_000, 80_000, unit)} ${unit} plate from ${formatLength(3175, unit)} ${unit} aluminum. The pieces in this sample are made up.`,
           side: 'right',
           align: 'start',
         },
@@ -73,7 +83,7 @@ export async function startTour(): Promise<void> {
         element: 'section.list-panel',
         popover: {
           title: 'Every "no" has a reason',
-          description: 'Wrong thickness, wrong material, or too small, and by how much. One of these misses by only 1 mm.',
+          description: `Wrong thickness, wrong material, or too small, and by how much. One of these misses by only ${formatLength(1000, unit)} ${unit}.`,
           side: 'top',
           align: 'center',
         },
@@ -94,12 +104,16 @@ export async function startTour(): Promise<void> {
   })
   running = tour
   // The sample needs a moment to open when the tour starts from the front page.
-  for (let tries = 0; tries < 40 && !document.querySelector('[data-testid="turn-offer"]'); tries++) {
+  for (let tries = 0; tries < 40 && mine === latest && !document.querySelector('[data-testid="turn-offer"]'); tries++) {
     await new Promise((done) => window.setTimeout(done, 50))
   }
-  if (running === tour) tour.drive()
+  if (mine === latest) tour.drive()
+  return true
 }
 
 /** Leaving the page or the sample ends the tour. */
-export const endTour = () => running?.destroy()
+export const endTour = () => {
+  latest += 1
+  running?.destroy()
+}
 

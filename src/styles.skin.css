@@ -726,6 +726,10 @@ code {
   height: 100%;
   color: var(--ink-soft);
 }
+.stage-failed {
+  padding: 24px;
+  text-align: center;
+}
 .stage-loading ~ .stage-verdict {
   display: none;
 }

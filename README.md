@@ -38,6 +38,14 @@ A link that ends in `#sample` opens the sample directly.
 - **Print labels** can be pressed again even if the browser never says that printing ended.
 - The tour works when ScrapMatch is started from a ready-made copy.
 
+1.11.2 fixes problems on weak internet and with inches.
+
+- If the 3D view cannot be downloaded, the rest of the page stays up. Before, the whole page went blank. That could also happen to someone who had the page open while a new version went online.
+- If the tour cannot be downloaded, the page says so. A tour that is still loading no longer opens on another page.
+- The tour uses inches when the page does.
+- On a laptop, the word that swings in on the first page no longer covers the unit switch and **Add piece** for a moment.
+- The code no longer uses a pattern that browsers before iOS 16.4 cannot read. It has not been tried on a phone that old.
+
 ## What changed in 1.10
 
 From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.

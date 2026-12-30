@@ -60,6 +60,11 @@ main.on-blueprint h1 em {
   transform-origin: 20% 60%;
   animation: swing-in 0.9s cubic-bezier(0.3, 1.35, 0.45, 1) 0.25s both;
 }
+/* The word swings in behind the top bar, so it never covers a button there. */
+.top {
+  position: relative;
+  z-index: 3;
+}
 @keyframes swing-in {
   from {
     transform: rotate(-90deg) scale(0.86);

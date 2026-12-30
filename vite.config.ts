@@ -16,6 +16,8 @@ const stamp = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), stamp()],
+  // Older school iPads and phones stop at iOS 15.
+  build: { target: ['es2021', 'safari15.4', 'chrome100', 'firefox100'] },
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
   test: { include: ['tests/**/*.test.ts'], environment: 'node' },
