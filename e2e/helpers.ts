@@ -6,15 +6,17 @@ export const setProfile = () => {
 }
 
 /** Every journey fails if the page logs an error, throws, or calls another site. */
-export const test = base.extend<{ watch: void; signedIn: boolean }>({
+export const test = base.extend<{ watch: void; signedIn: boolean; allow: RegExp | null }>({
   /** Most journeys start past the login page. The login journeys turn this off. */
   signedIn: [true, { option: true }],
+  /** Messages a journey causes on purpose, such as a file that will not load. */
+  allow: [null, { option: true }],
   context: async ({ context, signedIn }, provide) => {
     if (signedIn) await context.addInitScript(setProfile)
     await provide(context)
   },
   watch: [
-    async ({ page, baseURL }, use) => {
+    async ({ page, baseURL, allow }, use) => {
       const problems: string[] = []
       page.on('console', (m) => {
         // Software WebGL in a headless browser notes its own speed when the trace takes a
@@ -28,7 +30,7 @@ export const test = base.extend<{ watch: void; signedIn: boolean }>({
         if (!url.startsWith(baseURL!) && !/^(blob|data|ws):/.test(url)) problems.push(`outside request: ${url}`)
       })
       await use()
-      expect(problems).toEqual([])
+      expect(problems.filter((p) => !allow?.test(p))).toEqual([])
     },
     { auto: true },
   ],

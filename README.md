@@ -38,6 +38,14 @@ A link that ends in `#sample` opens the sample directly.
 - **Print labels** can be pressed again even if the browser never says that printing ended.
 - The tour works when ScrapMatch is started from a ready-made copy.
 
+1.11.2 fixes problems on weak internet and with inches.
+
+- If the 3D view cannot be downloaded, the rest of the page stays up. Before, the whole page went blank. That could also happen to someone who had the page open while a new version went online.
+- If the tour cannot be downloaded, the page says so. A tour that is still loading no longer opens on another page.
+- The tour uses inches when the page does.
+- On a laptop, the word that swings in on the first page no longer covers the unit switch and **Add piece** for a moment.
+- The code no longer uses a pattern that browsers before iOS 16.4 cannot read. It has not been tried on a phone that old.
+
 ## What changed in 1.10
 
 From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
@@ -311,6 +319,10 @@ npx playwright test --config playwright.safari.config.ts
 ```
 
 The two setup sheet tests that make a PDF only work in Chrome.
+
+### Results for 1.11.2
+
+December 30, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 295 unit tests passed. All 111 browser journeys passed in development and again against the built app. In WebKit 27.2 on Windows, 109 pass, one of them after a timing flaw in the test itself was fixed. The other 2 make a PDF, which WebKit cannot do there. One-time checks, not kept as tests: matching agreed with laying parts down one by one on 300,000 random pieces, two lists edited apart came out the same in 1,200 combines, 6,000 damaged list files were refused or read safely, and a list of 1,500 pieces worked. Not tested: a real iPhone or any other real phone, iOS older than 16.4, Safari on a Mac, Firefox, screen readers, printers, or students with real scrap.
 
 ### Results for 1.11.1
 

@@ -109,12 +109,15 @@ export function App() {
   /** The tour always starts from a fresh sample, so what it says matches what is on screen. */
   const takeTour = () => {
     openSample()
-    void startTour()
+    void startTour(unit).then((ok) => {
+      if (!ok) tell('The tour could not load. Check your internet connection, refresh the page and try again.', { problem: true })
+    })
   }
   // The tour points at the answer on the Find page, so it ends when that page goes away.
+  const onTourPage = sample !== null && view === 'find'
   useEffect(() => {
-    if (!sample || view !== 'find') endTour()
-  }, [sample, view])
+    if (onTourPage) return endTour
+  }, [onTourPage])
   const leaveSample = () => {
     setSample(null)
     setNotice(null)
