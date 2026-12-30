@@ -92,6 +92,7 @@ test('the word that swings in never covers the buttons in the top bar', async ({
       await page.goto('/')
       await page.evaluate((who) => (who ? localStorage.setItem('scrapmatch.profile', who) : localStorage.clear()), who)
       await page.reload()
+      await page.locator('h1 em').waitFor()
       // Every moment of the swing, not just the ones a test happens to catch.
       const covered = await page.evaluate(() => {
         const swing = document.querySelector('h1 em')!.getAnimations()[0]

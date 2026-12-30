@@ -320,6 +320,10 @@ npx playwright test --config playwright.safari.config.ts
 
 The two setup sheet tests that make a PDF only work in Chrome.
 
+### Results for 1.11.2
+
+December 30, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 295 unit tests passed. All 111 browser journeys passed in development and again against the built app. In WebKit 27.2 on Windows, 109 pass, one of them after a timing flaw in the test itself was fixed. The other 2 make a PDF, which WebKit cannot do there. One-time checks, not kept as tests: matching agreed with laying parts down one by one on 300,000 random pieces, two lists edited apart came out the same in 1,200 combines, 6,000 damaged list files were refused or read safely, and a list of 1,500 pieces worked. Not tested: a real iPhone or any other real phone, iOS older than 16.4, Safari on a Mac, Firefox, screen readers, printers, or students with real scrap.
+
 ### Results for 1.11.1
 
 December 30, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 294 unit tests passed. All 106 browser journeys passed in development and again against the built app. In WebKit 27.2 on Windows, the engine inside Safari, 104 passed. The other 2 make a PDF, which WebKit cannot do there. A script also pressed about 370 buttons, links and switches one at a time at laptop size in Chrome and at iPhone 15 size in WebKit, and another made about 10,000 random presses and odd entries in Chrome. Not tested: a real iPhone or any other real phone, Safari on a Mac, Firefox, screen readers, printers, or students with real scrap.
