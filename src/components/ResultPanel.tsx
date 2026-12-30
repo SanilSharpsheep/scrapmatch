@@ -51,13 +51,15 @@ interface Props {
   view: ViewState | null
   onView: (orientation: Orientation) => void
   onReplay: () => void
+  /** The offer goes away once it is taken, so focus moves to the new answer. */
+  onTurn: () => void
   onRotation: (on: boolean) => void
   /** Ask for fewer parts, so this piece can hold them all. */
   onQuantity: (quantity: number) => void
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -92,7 +94,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
               <strong>A smaller piece fits if you turn the part.</strong> {turnFor.stock.displayId} in {turnFor.stock.bin} would be{' '}
               {formatPercent(turnFor.utilization)} used, and {stock.displayId} stays whole.
             </p>
-            <button type="button" className="button" onClick={() => onRotation(true)}>
+            <button type="button" className="button" onClick={onTurn}>
               <RotateCw size={18} aria-hidden="true" /> Allow rotation
             </button>
           </div>
@@ -199,7 +201,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
                   )
                 })}
               </fieldset>
-              <button type="button" className="button small" onClick={onReplay} disabled={view?.playing}>
+              <button type="button" className="button small" onClick={onReplay}>
                 <RotateCw size={16} aria-hidden="true" /> Play comparison
               </button>
             </div>

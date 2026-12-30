@@ -82,3 +82,34 @@ test('at 320 px the page links stay clear of the profile button', async ({ page 
   // Spare room, because WebKit draws this font a little wider.
   expect(who.x - nav.used).toBeGreaterThanOrEqual(8)
 })
+
+test('on a phone, messages and page titles are on screen when they appear', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('button', { name: 'Mark as used' }).click()
+  await page.getByRole('button', { name: 'Yes, mark as used' }).click()
+  const notice = page.getByTestId('notice')
+  await expect(notice).toBeFocused()
+  await expect(notice.getByRole('button', { name: 'Undo' })).toBeInViewport({ ratio: 1 })
+  // Leaving from far down one page starts at the top of the next.
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await page.evaluate(() => { window.location.hash = 'inventory' })
+  await expect(page.locator('#view-title')).toHaveText('Inventory')
+  await expect(page.locator('#view-title')).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: /^Delete/ }).last().click()
+  await page.getByRole('button', { name: 'Delete piece' }).click()
+  await expect(notice).toContainText('deleted')
+  await expect(notice).toBeInViewport({ ratio: 1 })
+})
+
+test('on a tablet or a phone on its side, nothing covers the rotation switch by the drawing', async ({ page }) => {
+  await openSample(page)
+  for (const width of [701, 734, 768, 932, 1000]) {
+    await page.setViewportSize({ width, height: 700 })
+    const label = page.locator('.mobile-switch .switch')
+    await label.scrollIntoViewIfNeeded()
+    const a = (await label.boundingBox())!
+    const b = (await page.getByRole('button', { name: 'Watch it in 3D' }).boundingBox())!
+    const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
+    expect(apart, `${width} px wide`).toBe(true)
+  }
+})

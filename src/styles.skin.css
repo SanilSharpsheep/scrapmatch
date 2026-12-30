@@ -838,6 +838,13 @@ code {
 
 
 
+/* On a tablet or a phone on its side, the rotation switch shares that row. Leave the button its corner. */
+@media (max-width: 1000px) {
+  .sheet-tools {
+    justify-content: flex-start;
+    padding-right: 176px;
+  }
+}
 /* On a phone the status row is full, so the button follows the drawing's key. */
 @media (max-width: 700px) {
   .drawing-stack .button.small.stage-open {

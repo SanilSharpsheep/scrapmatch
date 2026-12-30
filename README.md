@@ -28,6 +28,16 @@ A link that ends in `#sample` opens the sample directly.
 - Everything that moves on its own stops by itself, and none of it moves if the device asks for less motion.
 - Which pieces fit, and in what order, has not changed.
 
+1.11.1 fixes bugs found by pressing every button at laptop and iPhone sizes, the iPhone ones in WebKit, the engine inside Safari. It was not a test with students or on a real iPhone.
+
+- Backing out of the photo picker no longer closes the form and loses what was typed.
+- On an iPhone, messages like "marked as used", with their Undo button, are on screen when they appear.
+- A piece with a photo can be saved in a private Safari window.
+- On a tablet or a phone on its side, **Watch it in 3D** no longer covers the rotation switch.
+- Keyboard focus moves to the new answer when the button that was pressed goes away.
+- **Print labels** can be pressed again even if the browser never says that printing ended.
+- The tour works when ScrapMatch is started from a ready-made copy.
+
 ## What changed in 1.10
 
 From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
@@ -292,6 +302,15 @@ If the browser download is blocked, point the tests at your own Chrome. In Power
 $env:PLAYWRIGHT_CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 npm run test:e2e
 ```
+
+To run the same tests in Safari's engine, build first, then:
+
+```
+npx playwright install webkit
+npx playwright test --config playwright.safari.config.ts
+```
+
+The two setup sheet tests that make a PDF only work in Chrome.
 
 ### Results for 1.11.0
 
