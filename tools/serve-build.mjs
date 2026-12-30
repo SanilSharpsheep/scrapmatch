@@ -30,7 +30,7 @@ const TYPES = {
   glb: 'model/gltf-binary',
 }
 for (const name of readdirSync(new URL('assets/', root))) {
-  const type = TYPES[/^[a-zA-Z0-9_-]+\.([a-z0-9]+)$/.exec(name)?.[1]]
+  const type = TYPES[/^[a-zA-Z0-9_.-]+\.([a-z0-9]+)$/.exec(name)?.[1]]
   // Say so instead of leaving part of the app missing without a word.
   if (type) include('assets/' + name, type)
   else console.warn('Not served, unknown file type: ' + name)
