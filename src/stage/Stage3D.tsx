@@ -22,7 +22,7 @@ export interface Stage3DProps {
   onPick?: (id: string) => void
 }
 
-const PAPER = '#e9e6dd'
+const SHOP = '#14212b'
 const SPARK = '#ff6a2b'
 const DEPTH = 0.09
 
@@ -36,7 +36,7 @@ export default function Stage3D(props: Stage3DProps) {
         aria-hidden="true"
         gl={{ antialias: true, powerPreference: 'low-power' }}
       >
-        <color attach="background" args={[PAPER]} />
+        <color attach="background" args={[SHOP]} />
         <ambientLight intensity={1.5} />
         <directionalLight position={[3, 5, 8]} intensity={1.7} />
         <directionalLight position={[-6, 1, 3]} intensity={0.5} color="#ffe6d2" />
@@ -147,7 +147,11 @@ function Shelves({ layout, raisedBin }: { layout: StageLayout; raisedBin?: strin
         <group key={shelf.y} position={[0, shelf.y, 0]}>
           <mesh position={[0, -0.05, 0]}>
             <boxGeometry args={[layout.width + 0.6, 0.09, 0.7]} />
-            <meshStandardMaterial color="#2a3036" roughness={0.6} />
+            <meshStandardMaterial color="#5d6b76" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, -0.05, 0.355]}>
+            <boxGeometry args={[layout.width + 0.6, 0.03, 0.01]} />
+            <meshBasicMaterial color={SPARK} toneMapped={false} />
           </mesh>
           {shelf.bins.map((bin) => (
             <Label key={bin.label} onTop={bin.label === raisedBin} text={bin.label} position={[bin.x, -0.25, 0.37]} height={0.22} />
@@ -228,14 +232,14 @@ function PieceMesh({ piece, active, fits, dimmed, t, rects, onPick, scanned, tur
         <boxGeometry args={[piece.w, piece.h, DEPTH]} />
         <meshStandardMaterial
           map={texture}
-          color={dimmed && !scanned ? '#8f8a80' : '#ffffff'}
+          color={dimmed && !scanned ? '#7f8890' : '#ffffff'}
           metalness={piece.stock.materialKey.startsWith('aluminum') ? 0.25 : 0}
           roughness={0.5}
           transparent={see && !active}
           opacity={see && !active ? 0.85 : 1}
         />
       </mesh>
-      {scanned && !active && <Outline segments={rectEdges(piece.w, piece.h)} z={DEPTH / 2 + 0.02} width={0.06} color="#15181b" />}
+      {scanned && !active && <Outline segments={rectEdges(piece.w, piece.h)} z={DEPTH / 2 + 0.02} width={0.06} color="#ffffff" />}
       {fits && !active && <Outline segments={rectEdges(piece.w, piece.h)} z={DEPTH / 2 + 0.01} width={0.035 / scale} />}
       {!active && <Label text={piece.stock.displayId} position={[0, -piece.h / 2 + 0.13 * boost, DEPTH / 2 + 0.012]} height={0.17 * boost} maxWidth={piece.w * 0.96} />}
       {active && rects && t && (

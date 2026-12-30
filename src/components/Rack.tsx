@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react'
+import { Fragment, useMemo, type CSSProperties } from 'react'
 import type { MatchResult, Stock } from '../domain/types'
 import { formatSize } from '../domain/inches'
 import { formatPercent } from '../domain/units'
@@ -69,7 +69,7 @@ export function Rack({ stock, result, selectedId, onSelect, canSelect, label }: 
                   <button
                     type="button"
                     className={`rack-piece${locked ? ' is-locked' : ''}${match ? ' is-match' : ''}${isRejected ? ' is-dim' : ''}${selected ? ' is-selected' : ''}`}
-                    style={{ left: item.x, top: item.y, width: item.w, height: item.h, animationDelay: `${delay}ms` }}
+                    style={{ left: item.x, top: item.y, width: item.w, height: item.h, animationDelay: `${delay}ms`, '--turn': (offsets[si] ?? 0) + ii } as CSSProperties}
                     aria-label={name}
                     aria-pressed={locked || !result ? undefined : selected}
                     disabled={locked}

@@ -1,3 +1,4 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useState } from 'react'
 import { explainRejection } from '../domain/explain'
 import { canDraw, isNearThickness } from '../domain/match'
@@ -22,6 +23,9 @@ interface Props {
 export function MatchList({ result, request, selectedId, onSelect, onThickness }: Props) {
   const { matches, rejections } = result
   const unit = useUnit()
+  // Rows slide to their new places when the answer changes. It keeps still if the device asks for less motion.
+  const [fits] = useAutoAnimate<HTMLFieldSetElement>({ duration: 260 })
+  const [misses] = useAutoAnimate<HTMLUListElement>({ duration: 260 })
   const open = rejections.filter((r) => r.reason !== 'used')
   const used = rejections.filter((r) => r.reason === 'used')
   const spanUm = longestSide([...matches, ...open].map((x) => x.stock).concat())
@@ -29,7 +33,7 @@ export function MatchList({ result, request, selectedId, onSelect, onThickness }
   return (
     <div className="lists">
       {matches.length > 0 && (
-        <fieldset className="panel list-panel">
+        <fieldset className="panel list-panel" ref={fits}>
           <legend>
             {matches.length === 1 ? '1 piece fits' : `${matches.length} pieces fit`}
             {matches.length > 1 && <span className="quiet">, smallest first</span>}
@@ -67,7 +71,7 @@ export function MatchList({ result, request, selectedId, onSelect, onThickness }
       {(open.length > 0 || used.length > 0) && (
         <section className="panel list-panel" aria-labelledby="rejected-title">
           <h3 id="rejected-title">Why others didn't fit</h3>
-          <ul>
+          <ul ref={misses}>
             <Limited items={open} noun="pieces">
               {(rejection) => (
                 <li key={rejection.stock.id} className={`row ${rejection.stock.id === selectedId ? 'is-selected' : ''}`}>
