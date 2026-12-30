@@ -57,6 +57,12 @@ function edited(current: Stock, input: StockInput): Stock {
   return next
 }
 
+const sameBytes = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
+  if (a.byteLength !== b.byteLength) return false
+  const [x, y] = [new Uint8Array(a), new Uint8Array(b)]
+  return x.every((byte, i) => byte === y[i])
+}
+
 const marker = (id: string): Removed => ({ id, at: Date.now() })
 
 /** Split a group into new pieces and ones whose ID is already taken. */
@@ -183,6 +189,25 @@ interface SavedDraft {
   draft: RequestDraft
 }
 
+/** How a photo is kept on disk. Safari's private windows refuse a Blob, but they do keep plain bytes. */
+interface SavedPhoto {
+  type: string
+  bytes: ArrayBuffer
+}
+/** Pictures already turned into bytes. Reading them takes a moment, which a database transaction does not wait for. */
+const photoBytes = new WeakMap<Blob, SavedPhoto>()
+
+async function readPhotos(stock: { photo?: Blob }[]): Promise<void> {
+  for (const { photo } of stock) {
+    if (photo && !photoBytes.has(photo)) photoBytes.set(photo, { type: photo.type, bytes: await photo.arrayBuffer() })
+  }
+}
+/** What goes on disk. A photo saved as a Blob by an older version stays one. */
+const toDisk = (stock: Stock): Stock => {
+  const saved = stock.photo && photoBytes.get(stock.photo)
+  return saved ? { ...stock, photo: saved as unknown as Blob } : stock
+}
+
 type Database = Dexie & {
   stock: EntityTable<Stock, 'id'>
   history: EntityTable<Reuse, 'id'>
@@ -222,6 +247,8 @@ export class PersonalStore extends ObservableStore implements Store {
   #subscription?: { unsubscribe(): void }
   /** Counts open attempts, so a slow old one cannot overwrite a newer one. */
   #attempt = 0
+  /** One picture per piece, so the list does not load every photo again after each change. */
+  #photos = new Map<string, Blob>()
 
   constructor() {
     super()
@@ -240,6 +267,19 @@ export class PersonalStore extends ObservableStore implements Store {
           s.changedAt ??= s.createdAt
         }),
       )
+    this.#db.stock.hook('reading', (stock) => this.#fromDisk(stock))
+  }
+
+  #fromDisk(stock: Stock): Stock {
+    const saved = stock?.photo as Blob | SavedPhoto | undefined
+    if (!saved || saved instanceof Blob) return stock
+    const known = this.#photos.get(stock.id)
+    const old = known && photoBytes.get(known)?.bytes
+    if (known && old && sameBytes(old, saved.bytes)) return { ...stock, photo: known }
+    const photo = new Blob([saved.bytes], { type: saved.type })
+    photoBytes.set(photo, saved)
+    this.#photos.set(stock.id, photo)
+    return { ...stock, photo }
   }
 
   /**
@@ -306,26 +346,29 @@ export class PersonalStore extends ObservableStore implements Store {
     if (clash) throw duplicateId(displayId)
   }
 
-  addStock(input: StockInput, cutFrom?: string): Promise<Stock> {
+  async addStock(input: StockInput, cutFrom?: string): Promise<Stock> {
+    await readPhotos([input])
     return this.#write(async () => {
       await this.#requireFreeId(input.displayId)
       if (cutFrom) checkLeftover(await this.#db.history.get(cutFrom), input, await this.#leftoversOf(cutFrom))
       const stock = newStock(input, cutFrom)
-      await this.#db.stock.add(stock)
+      await this.#db.stock.add(toDisk(stock))
       return stock
     }, input.photo).then((stock) => {
       askToKeepData()
       return stock
     })
   }
-  addMany(inputs: StockInput[]): Promise<{ added: Stock[]; skipped: string[] }> {
+  async addMany(inputs: StockInput[]): Promise<{ added: Stock[]; skipped: string[] }> {
+    await readPhotos(inputs)
     return this.#write(async () => {
       const plan = planMany(await this.#db.stock.toArray(), inputs)
-      await this.#db.stock.bulkAdd(plan.added)
+      await this.#db.stock.bulkAdd(plan.added.map(toDisk))
       return plan
     })
   }
-  updateStock(id: string, revision: number, input: StockInput): Promise<void> {
+  async updateStock(id: string, revision: number, input: StockInput): Promise<void> {
+    await readPhotos([input])
     return this.#write(async () => {
       const current = requireEditable(await this.#db.stock.get(id), revision)
       await this.#requireFreeId(input.displayId, id)
@@ -333,7 +376,7 @@ export class PersonalStore extends ObservableStore implements Store {
         const siblings = (await this.#leftoversOf(current.cutFrom)).filter((s) => s.id !== id)
         checkLeftover(await this.#db.history.get(current.cutFrom), input, siblings)
       }
-      await this.#db.stock.put(edited(current, input))
+      await this.#db.stock.put(toDisk(edited(current, input)))
     }, input.photo)
   }
   removeStock(id: string, revision: number): Promise<void> {
@@ -346,7 +389,7 @@ export class PersonalStore extends ObservableStore implements Store {
   confirmReuse(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, request: PartRequest): Promise<Reuse> {
     return this.#write(async () => {
       const plan = planReuse(await this.#db.stock.get(stock.id), stock, request)
-      await this.#db.stock.put(plan.stock)
+      await this.#db.stock.put(toDisk(plan.stock))
       await this.#db.history.add(plan.reuse)
       return plan.reuse
     })
@@ -359,19 +402,20 @@ export class PersonalStore extends ObservableStore implements Store {
         reuse && (await this.#db.stock.get(reuse.stockId)),
         await this.#leftoversOf(reuseId),
       )
-      await this.#db.stock.put(plan.restored)
+      await this.#db.stock.put(toDisk(plan.restored))
       await this.#db.stock.bulkDelete(plan.removeIds)
       await this.#db.history.delete(reuseId)
       await this.#db.removed.bulkPut([reuseId, ...plan.removeIds].map(marker))
       return reuse!
     })
   }
-  combine(theirs: TeamState, reviewed?: TeamState): Promise<MergeReport> {
+  async combine(theirs: TeamState, reviewed?: TeamState): Promise<MergeReport> {
+    await readPhotos(theirs.stock)
     return this.#write(async () => {
       const mine = await this.#readList()
       const { state, report } = planCombine(mine, theirs, reviewed)
       await Promise.all([this.#db.stock.clear(), this.#db.history.clear()])
-      await this.#db.stock.bulkAdd(state.stock)
+      await this.#db.stock.bulkAdd(state.stock.map(toDisk))
       await this.#db.history.bulkAdd(state.history)
       await this.#db.removed.bulkPut(state.removed)
       return report

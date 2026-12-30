@@ -16,6 +16,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
   const local = onlyThisComputer(window.location.hostname)
 
   // The labels are only drawn while printing, so a big inventory stays fast.
+  // Some phone browsers never say that printing ended, so the button keeps working either way.
   useEffect(() => {
     if (!printing) return
     const done = () => setPrinting(false)
@@ -40,7 +41,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
           </p>
         )}
       </div>
-      <button type="button" className="button" disabled={stock.length === 0 || printing} onClick={() => setPrinting(true)}>
+      <button type="button" className="button" disabled={stock.length === 0} onClick={() => (printing ? window.print() : setPrinting(true))}>
         <Printer size={18} aria-hidden="true" /> Print {stock.length === 1 ? '1 label' : `${stock.length} labels`}
       </button>
       {printing && (

@@ -5,7 +5,7 @@
  */
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, openSample, rotation, test } from './helpers'
+import { expect, heading, openSample, rotation, test } from './helpers'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
@@ -63,3 +63,13 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await scan(page, 'cutter and clamps')
   })
 }
+
+test('keyboard focus moves on when the pressed button goes away', async ({ page }) => {
+  await openSample(page)
+  await page.getByTestId('turn-offer').getByRole('button').press('Enter')
+  await expect(heading(page)).toHaveText('Check B2 first')
+  await expect(heading(page)).toBeFocused()
+  const replay = page.getByRole('button', { name: 'Play comparison' })
+  await replay.press('Enter')
+  await expect(replay).toBeFocused()
+})

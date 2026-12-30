@@ -1,7 +1,7 @@
 import { Route } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { checkProfile, NAME_MAX, type ProfileInput, type ProfileState } from '../data/profile'
-import { focusSoon, useIsNarrow } from '../lib/hooks'
+import { focusInView, focusSoon, useIsNarrow } from '../lib/hooks'
 import { HeroStage } from '../stage/HeroStage'
 import { TextField } from './Field'
 import './login.css'
@@ -97,7 +97,7 @@ function NewProfile({ savedPieces, onCreate }: Pick<Props, 'savedPieces' | 'onCr
     setTried(true)
     const found = Object.keys(checkProfile(input))
     if (found.length === 0) onCreate(input)
-    else document.getElementById(`profile-${found[0]}`)?.focus()
+    else focusInView(document.getElementById(`profile-${found[0]}`))
   }
   return (
     <form onSubmit={submit} noValidate>
@@ -137,7 +137,7 @@ function Returning({ profile, onSignIn, onForget }: {
     if (onSignIn(pin)) return
     setWrong(true)
     setPin('')
-    document.getElementById('signin-pin')?.focus()
+    focusInView(document.getElementById('signin-pin'))
   }
   return (
     <form onSubmit={submit} noValidate>

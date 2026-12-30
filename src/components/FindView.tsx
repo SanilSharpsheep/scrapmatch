@@ -8,7 +8,7 @@ import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
 import { formatPercent } from '../domain/units'
 import { materialLabel } from '../domain/materials'
-import { prefersReducedMotion } from '../lib/hooks'
+import { focusInView, prefersReducedMotion } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { HeroStage } from '../stage/HeroStage'
 import { ExampleFigure } from './ExampleFigure'
@@ -117,6 +117,11 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       if (parsed.ok && findMatches(inventory, parsed.value).matches[0]?.orientation === 90) playTurn(90)
     }
   }
+  /** From a button that disappears when it is pressed, so keyboard focus moves to the new answer. */
+  const allowTurning = () => {
+    change({ allowRotation: true })
+    setFocusResult((n) => n + 1)
+  }
   const borrowThickness = (stock: Stock) => {
     if (!request) return
     const typedUm = finder.borrowed?.typedUm ?? request.thicknessUm
@@ -148,7 +153,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const askCutter = () => {
     const box = document.getElementById('part-cutter')
     box?.closest('details')?.setAttribute('open', '')
-    box?.focus()
+    focusInView(box)
   }
 
   const form = (heading: React.ReactNode) => (
@@ -254,7 +259,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
                     {result.unlockedByRotation > 0 && !turnFor && (
                       <span className="nudge">
                         <span>{plural(result.unlockedByRotation, 'more piece fits', 'more pieces fit')} if the part can be turned.</span>{' '}
-                        <button type="button" className="nudge-button" onClick={() => change({ allowRotation: true })}>
+                        <button type="button" className="nudge-button" onClick={allowTurning}>
                           Allow rotation
                         </button>
                       </span>
@@ -283,10 +288,11 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
                 if (orientation !== defaultOrientation(subject)) setView({ orientation, turning: false, playing: false })
               }}
               onReplay={() => playTurn(defaultOrientation(subject))}
+              onTurn={allowTurning}
               onRotation={(allowRotation) => change({ allowRotation })}
               onQuantity={(quantity) => {
                 change({ quantity: String(quantity) })
-                revealResult()
+                setFocusResult((n) => n + 1)
               }}
               onUse={() => subject.kind === 'match' && onUse(subject, request)}
             />
@@ -300,7 +306,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             thicknessNote={thicknessNote}
             inventory={inventory}
             onThickness={borrowThickness}
-            onAllowRotation={() => change({ allowRotation: true })}
+            onAllowRotation={allowTurning}
             onAdd={onAdd}
             onSample={sample ? undefined : onSample}
           />

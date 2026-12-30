@@ -11,10 +11,13 @@ test('sample journey: rotate, compare, use, undo, reset', async ({ page }) => {
   await expect(page.getByTestId('turn-offer')).toContainText('A smaller piece fits if you turn the part.')
 
   // Turning rotation on first shows the miss, then the fit. No false fit between.
-  await rotation(page).check()
+  // This view only holds for about a second, so start looking before the press.
+  await Promise.all([
+    expect(page.getByTestId('fit-status')).toHaveText("Doesn't fit as entered: 90 mm too narrow after margin"),
+    expect(page.getByRole('button', { name: 'Mark as used' })).toBeDisabled(),
+    rotation(page).check(),
+  ])
   await expect(heading(page)).toHaveText('Check B2 first')
-  await expect(page.getByTestId('fit-status')).toHaveText("Doesn't fit as entered: 90 mm too narrow after margin")
-  await expect(page.getByRole('button', { name: 'Mark as used' })).toBeDisabled()
   await expect(page.getByTestId('fit-status')).toHaveText('Fits turned 90°')
   await expect(page.getByTestId('utilization')).toHaveText('72%')
   await expect(page.getByTestId('residual')).toHaveText('10 × 10')
@@ -155,7 +158,8 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 740]]
     await openSample(page)
     await expect(heading(page)).toBeInViewport()
     if (width === 1440) {
-      await expect(diagram(page)).toBeInViewport({ ratio: 1 })
+      // Safari rounds sizes a little differently, by less than a tenth of a pixel.
+      await expect(diagram(page)).toBeInViewport({ ratio: 0.999 })
       await expect(page.getByRole('button', { name: 'Find matches' })).toBeInViewport({ ratio: 1 })
       await expect(page.getByRole('button', { name: 'Play comparison' })).toBeInViewport({ ratio: 1 })
     }

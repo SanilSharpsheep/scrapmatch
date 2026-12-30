@@ -30,6 +30,8 @@ export function Dialog({ title, onClose, children, wide }: {
       className={`dialog ${wide ? 'dialog-wide' : ''}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Backing out of the photo picker sends the same event up from the file input. That should not close the form.
+        if (event.target !== ref.current) return
         event.preventDefault()
         onClose()
       }}

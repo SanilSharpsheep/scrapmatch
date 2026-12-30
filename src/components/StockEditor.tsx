@@ -6,7 +6,7 @@ import { formatLength, formatSize, lengthText } from '../domain/inches'
 import { isMaterialKey, materialLabel, nextDisplayId } from '../domain/materials'
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, maybeMillimeters, sameLocation, validateStock, type Errors, type StockDraft } from '../domain/request'
 import type { Reuse, Stock, StockInput } from '../domain/types'
-import { focusFirstError } from '../lib/hooks'
+import { focusFirstError, focusInView } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { Dialog } from './Dialog'
 import { MaterialField, TextField } from './Field'
@@ -64,7 +64,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
   const [asking, setAsking] = useState<{ mm: NonNullable<ReturnType<typeof maybeMillimeters>>; another: boolean }>()
   const question = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (asking) question.current?.focus()
+    if (asking) focusInView(question.current)
   }, [asking])
   const saveStarted = useRef(false)
   const form = useRef<HTMLFormElement>(null)
@@ -154,7 +154,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
         setJustSaved(checked.value.displayId)
         saveStarted.current = false
         setSaving(false)
-        window.requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>('#stock-width')?.focus())
+        window.requestAnimationFrame(() => focusInView(form.current?.querySelector<HTMLInputElement>('#stock-width')))
       }
     } catch (error) {
       if (error instanceof StoreProblem && error.code === 'duplicate-id') {
