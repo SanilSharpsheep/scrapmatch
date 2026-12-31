@@ -19,9 +19,10 @@ interface Props {
   onSelect: (stockId: string) => void
   /** Search again with the thickness this piece was saved with. */
   onThickness: (stock: Stock) => void
+  onFound: (stock: Stock) => void
 }
 
-export function MatchList({ result, request, selectedId, onSelect, onThickness }: Props) {
+export function MatchList({ result, request, selectedId, onSelect, onThickness, onFound }: Props) {
   const { matches, rejections } = result
   const unit = useUnit()
   // Rows slide to their new places when the answer changes. It keeps still if the device asks for less motion.
@@ -102,6 +103,11 @@ export function MatchList({ result, request, selectedId, onSelect, onThickness }
                       onClick={() => onThickness(rejection.stock)}
                     >
                       Use thickness
+                    </button>
+                  )}
+                  {rejection.reason === 'missing' && (
+                    <button type="button" className="button small" aria-label={`Found it: ${rejection.stock.displayId}, from the list`} onClick={() => onFound(rejection.stock)}>
+                      Found it
                     </button>
                   )}
                   {canDraw(rejection) && <ShowButton rejection={rejection} onSelect={onSelect} active={rejection.stock.id === selectedId} />}

@@ -1,3 +1,4 @@
+import { isMissing } from '../domain/look'
 import type { Stock } from '../domain/types'
 import { prefersReducedMotion, useIsNarrow } from '../lib/hooks'
 import { CutStage } from './CutStage'
@@ -16,7 +17,7 @@ export function RackStage({ stock, onPick, onList }: { stock: Stock[]; onPick: (
     return (
       <div className="panel empty" role="status">
         <h2>No available pieces</h2>
-        <p>Every piece here is marked used, so there is nothing to draw. Add a piece, or switch to List view to see the used ones.</p>
+        <p>Every piece here is {stock.some(isMissing) ? 'used or was not found' : 'marked used'}, so there is nothing to draw. Add a piece, or switch to List view to see {stock.some(isMissing) ? 'them' : 'the used ones'}.</p>
         {onList && (
           <button type="button" className="button" onClick={onList}>
             Show List view

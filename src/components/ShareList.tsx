@@ -26,6 +26,8 @@ const changes = {
   updated: 'Update details',
   nowUsed: 'Mark used',
   nowAvailable: 'Restore to stock',
+  nowMissing: 'Set aside as not found',
+  nowFound: 'Put back on the rack',
   removed: 'Delete',
   lostCut: 'Remove leftovers from canceled cuts',
   leftoverUsed: 'Leftover already used, so check the rack',

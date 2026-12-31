@@ -1,3 +1,4 @@
+import { isOnRack } from '../domain/look'
 import type { Stock } from '../domain/types'
 
 export interface RackItem {
@@ -26,7 +27,7 @@ export const RACK_MIN_PX = 6
 
 /** Lays available pieces on shelves by bin, all drawn at one px-per-micrometer scale. */
 export function rackLayout(stock: Stock[], opts: RackOptions): Shelf[] {
-  const shown = stock.filter((s) => s.status === 'available')
+  const shown = stock.filter(isOnRack)
   if (shown.length === 0) return []
   const longest = Math.max(...shown.map((s) => Math.max(s.widthUm, s.heightUm)), 1)
   const scale = opts.maxPiecePx / longest

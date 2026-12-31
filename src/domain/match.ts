@@ -1,5 +1,7 @@
 import { clampReach, edgeSpace } from './cutter.ts'
+import { isMissing, isOnRack } from './look.ts'
 import type {
+  Look,
   MaterialKey,
   Match,
   MatchResult,
@@ -77,6 +79,8 @@ export function checkPiece(stock: Stock, request: PartRequest): Match | Rejectio
   const reject = { kind: 'rejection', stock } as const
 
   if (stock.status !== 'available') return { ...reject, reason: 'used' }
+  // Before anything about size, so nobody is asked to measure a piece that is not there.
+  if (isMissing(stock)) return { ...reject, reason: 'missing', look: stock.look! }
   if (stock.materialKey !== request.materialKey) {
     return { ...reject, reason: 'material', needs: request.materialKey, has: stock.materialKey }
   }
@@ -139,7 +143,7 @@ export function findMatches(inventory: readonly Stock[], request: PartRequest): 
   }
   matches.sort(compareMatches)
   // Nearest misses first, because those are the ones worth double-checking by hand.
-  const order = { quantity: 0, size: 1, margin: 2, thickness: 3, material: 4, used: 5 }
+  const order = { quantity: 0, size: 1, margin: 2, thickness: 3, material: 4, missing: 5, used: 6 }
   const near = new Set(rejections.filter((r) => isNearThickness(r, request)))
   const distance = (r: Rejection) =>
     r.reason === 'size' ? missBy(r.closest) : r.reason === 'quantity' ? -r.closest.capacity : 0
@@ -198,6 +202,21 @@ export const isNearThickness = (r: Rejection, request: PartRequest): boolean =>
   Math.abs(r.hasUm - r.needsUm) <= SAME_SHEET_UM &&
   checkPiece(r.stock, { ...request, thicknessUm: r.hasUm }).kind === 'match'
 
+export interface MissingFit {
+  stock: Stock
+  look: Look
+}
+
+/** Pieces that would be answers if they had been where they belong, best first. */
+export function missingFits(result: MatchResult, request: PartRequest): MissingFit[] {
+  const fits = result.rejections.flatMap((r) => {
+    if (r.reason !== 'missing') return []
+    const match = checkPiece({ ...r.stock, look: undefined }, request)
+    return match.kind === 'match' ? [{ match, stock: r.stock, look: r.look }] : []
+  })
+  return fits.sort((a, b) => compareMatches(a.match, b.match)).map(({ stock, look }) => ({ stock, look }))
+}
+
 /** How many parts the pieces can hold between them when no single piece holds all. */
 export const roomAcrossPieces = (result: MatchResult): number =>
   result.rejections.reduce((sum, r) => sum + (r.reason === 'quantity' ? r.closest.capacity : 0), 0)
@@ -214,7 +233,7 @@ export interface ThicknessOption {
 export function availableThicknesses(inventory: Stock[], materialKey: MaterialKey): ThicknessOption[] {
   const found = new Map<number, ThicknessOption>()
   for (const s of inventory) {
-    if (s.status !== 'available' || s.materialKey !== materialKey) continue
+    if (!isOnRack(s) || s.materialKey !== materialKey) continue
     const have = found.get(s.thicknessUm)
     if (have) have.count += 1
     else found.set(s.thicknessUm, { thicknessUm: s.thicknessUm, count: 1, example: s })

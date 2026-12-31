@@ -3,6 +3,7 @@
  * checked without a graphics card. Nothing here changes what fits: that is
  * match.ts alone.
  */
+import { isOnRack } from './look'
 import { blockOf } from './match'
 import type { Match, PartRequest, Stock } from './types'
 
@@ -39,7 +40,7 @@ const byName = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: tru
 
 /** Every available piece on shelves, ordered by bin, all at the same scale. */
 export function stageLayout(stock: readonly Stock[], opts: { keep?: readonly string[] } = {}): StageLayout {
-  const available = stock.filter((s) => s.status === 'available')
+  const available = stock.filter(isOnRack)
   const keep = new Set(opts.keep)
   const chosen = [...available]
     .sort((a, b) => Number(keep.has(b.id)) - Number(keep.has(a.id)))

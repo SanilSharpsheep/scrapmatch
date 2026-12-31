@@ -2,12 +2,14 @@ import Dexie, { liveQuery, type EntityTable } from 'dexie'
 import type { MergeReport, Removed, TeamState } from '../domain/merge'
 import type { RequestDraft } from '../domain/request'
 import type { PartRequest, Reuse, Stock, StockInput } from '../domain/types'
+import { afterLook } from '../domain/look'
 import { newId } from '../lib/id'
 import {
   checkLeftover,
   duplicateId,
   findCut,
   planCombine,
+  planLook,
   planReuse,
   planUndo,
   requireEditable,
@@ -34,6 +36,8 @@ export interface Store {
   addMany(inputs: StockInput[]): Promise<{ added: Stock[]; skipped: string[] }>
   updateStock(id: string, revision: number, input: StockInput): Promise<void>
   removeStock(id: string, revision: number): Promise<void>
+  /** Say whether a piece was in its place. */
+  noteLook(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, found: boolean): Promise<void>
   confirmReuse(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, request: PartRequest): Promise<Reuse>
   undoReuse(reuseId: string): Promise<Reuse>
   /** Combine with a teammate's list. All of it happens, or none of it. */
@@ -52,7 +56,7 @@ const newStock = (input: StockInput, cutFrom?: string): Stock => ({
 
 /** A saved edit. Optional fields that were cleared have to disappear, not linger. */
 function edited(current: Stock, input: StockInput): Stock {
-  const next: Stock = { ...current, ...input, changedAt: Date.now(), revision: current.revision + 1 }
+  const next: Stock = { ...current, ...input, changedAt: afterLook(current), revision: current.revision + 1 }
   if (!input.photo) delete next.photo
   if (!input.sizeFrom) delete next.sizeFrom
   return next
@@ -154,6 +158,10 @@ export class MemoryStore extends ObservableStore implements Store {
     requireEditable(this.#find(id), revision)
     this.#stock = this.#stock.filter((s) => s.id !== id)
     this.#removed.push(marker(id))
+    this.#publish()
+  }
+  async noteLook(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, found: boolean): Promise<void> {
+    this.#replace(planLook(this.#find(stock.id), stock, found))
     this.#publish()
   }
   async confirmReuse(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, request: PartRequest): Promise<Reuse> {
@@ -385,6 +393,11 @@ export class PersonalStore extends ObservableStore implements Store {
       requireEditable(await this.#db.stock.get(id), revision)
       await this.#db.stock.delete(id)
       await this.#db.removed.put(marker(id))
+    })
+  }
+  noteLook(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, found: boolean): Promise<void> {
+    return this.#write(async () => {
+      await this.#db.stock.put(toDisk(planLook(await this.#db.stock.get(stock.id), stock, found)))
     })
   }
   confirmReuse(stock: Pick<Stock, 'id' | 'displayId' | 'revision'>, request: PartRequest): Promise<Reuse> {

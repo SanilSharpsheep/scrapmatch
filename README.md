@@ -20,6 +20,15 @@ You type in a rectangular part. ScrapMatch checks every offcut you have measured
 
 A link that ends in `#sample` opens the sample directly.
 
+## New in 1.12
+
+**Not there.** Someone walks to the bin and the piece is gone. One press sets it aside and shows the next best piece.
+
+- The answer says which piece would have fit, where it was looked for and when. **Found it** brings it back, which also undoes a wrong press.
+- A piece that was not found leaves the rack drawings, the counts, the labels and every suggestion. Inventory shows it as "Not found", and the Status filter lists them all.
+- Combining lists shares it. The newest look wins, but if a teammate had moved the piece or cut it, that explains the empty spot, so the mark does not count.
+- Moving or editing the piece clears the mark. Scanning its label offers **Found it**.
+
 ## New in 1.11
 
 - A guided tour in six steps, on the sample rack, using the real buttons and the real answer.

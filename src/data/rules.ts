@@ -1,3 +1,4 @@
+import { afterLook, lastSeen } from '../domain/look'
 import { mergeTeam, type TeamState } from '../domain/merge'
 import { areaOf, checkPiece } from '../domain/match'
 import type { PartRequest, Reuse, Stock, StockInput } from '../domain/types'
@@ -76,7 +77,20 @@ export function planUndo(
   const [later, ...also] = reuse.also ?? []
   if (later) return { restored: { ...stock, revision: stock.revision + 1 }, removeIds, next: also.length ? { ...later, also } : later }
   // The details stay as old as they were, so a teammate's newer size or shelf still wins.
-  return { restored: { ...stock, status: 'available', restoredAt: Date.now(), revision: stock.revision + 1 }, removeIds }
+  return { restored: { ...stock, status: 'available', restoredAt: afterLook(stock), revision: stock.revision + 1 }, removeIds }
+}
+
+/** Note what someone saw at the shelf. The details keep their age, so a teammate's newer ones still win. */
+export function planLook(current: Stock | undefined, expected: { displayId: string; revision: number }, found: boolean): Stock {
+  const name = expected.displayId
+  if (!current) throw new StoreProblem('missing', `${name} was removed. Nothing was changed.`)
+  if (current.status === 'used') throw new StoreProblem('used', `${name} is already marked as used. Nothing was changed.`)
+  if (current.revision !== expected.revision) {
+    throw new StoreProblem('changed', `${name} was just changed in another tab. Check the new details, then try again.`)
+  }
+  // Never older than the details, even when those came from a clock running ahead.
+  const at = Math.max(afterLook(current), lastSeen(current))
+  return { ...current, look: { at, bin: current.bin, found }, revision: current.revision + 1 }
 }
 
 /** The cut a leftover came from, even while an earlier cut of the same piece counts instead. */

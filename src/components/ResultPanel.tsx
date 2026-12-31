@@ -1,8 +1,8 @@
-import { Check, Printer, RotateCw, X } from 'lucide-react'
+import { Check, Printer, RotateCw, SearchX, X } from 'lucide-react'
 import type { Ref } from 'react'
 import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
-import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
+import { defaultOrientation, isNearMiss, isSquare, isTight, place, type MissingFit } from '../domain/match'
 import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
@@ -13,6 +13,7 @@ import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
 import { CutOverlay } from '../stage/CutOverlay'
 import { FitDiagram } from './FitDiagram'
+import { NotThere } from './NotThere'
 import { RollingPercent } from './RollingNumber'
 
 export interface ViewState {
@@ -59,9 +60,14 @@ interface Props {
   /** Ask for fewer parts, so this piece can hold them all. */
   onQuantity: (quantity: number) => void
   onUse: () => void
+  /** Pieces that would fit, but were not in their place. */
+  missing: MissingFit[]
+  /** Someone looked, and this piece was not there. */
+  onNotThere: () => void
+  onFound: (stock: Stock) => void
 }
 
-export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, smallerFits, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, smallerFits, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse, missing, onNotThere, onFound }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -104,13 +110,22 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
         {match && (
           <p className="quiet">
             {/* The offer above already compares the pieces, so it takes the place of this line. */}
-            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : missing.length > 0 ? (total === 1 ? 'The only one left that fits.' : 'Smallest one left that fits.') : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
             {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
             {nudges}
           </p>
         )}
         {!match && nudges && <p className="quiet">{nudges}</p>}
+        {match && (
+          <p className="look-line">
+            <span>Can't find it in {stock.bin}?</span>{' '}
+            <button type="button" className="button small" aria-label={`Not there: ${stock.displayId}`} onClick={onNotThere}>
+              <SearchX size={16} aria-hidden="true" /> Not there
+            </button>
+          </p>
+        )}
+        <NotThere missing={missing} onFound={onFound} />
         {thicknessNote && (
           <p className="notice notice-warning result-note" data-testid="thickness-note">
             {thicknessNote}

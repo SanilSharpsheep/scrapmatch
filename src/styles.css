@@ -605,6 +605,29 @@ main {
 .result-head > .notice {
   padding: 8px 14px;
 }
+.look-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+.not-there {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 0;
+  list-style: none;
+}
+.result-head > .not-there {
+  grid-column: 1 / -1;
+}
+.not-there li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
 .result-actions {
   display: flex;
   flex: none;
@@ -1296,6 +1319,10 @@ main {
 .tag-ok {
   color: var(--teal);
 }
+.tag-missing {
+  color: #5b3800;
+  background: var(--amber-wash);
+}
 .tag-used {
   color: var(--ink-soft);
   background: var(--canvas);
@@ -1932,7 +1959,7 @@ main {
   .stock-material {
     grid-row: 2;
   }
-  .is-used .stock-actions {
+  :is(.is-used, .is-missing) .stock-actions {
     grid-column: 2 / -1;
     grid-row: auto;
     justify-content: flex-start;
@@ -2013,7 +2040,7 @@ main {
   .finder-result :is(button, .compare, .mobile-switch, .scan-light, .rack-panel) {
     display: none !important;
   }
-  .finder-result .thickness-options:has(button) {
+  .finder-result :is(.thickness-options:has(button), .look-line) {
     display: none !important;
   }
   /* Plain blocks, because a grid can print one panel over the end of another at a page break. */
