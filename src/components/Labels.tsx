@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { labelHash, onlyThisComputer } from '../domain/label'
 import { materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatSize, formatThickness } from '../domain/inches'
 import { useUnit } from '../lib/unit'
 
 /** Prints one label per piece, two across on Letter or A4 paper. */
@@ -53,7 +53,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
                 <p className={`label-id ${s.displayId.length > 9 ? 'label-id-long' : ''}`}>{s.displayId}</p>
                 <p className="label-size">{s.sizeFrom && 'About '}{formatSize(s.widthUm, s.heightUm, unit)} {unit}</p>
                 <p>{materialLabel(s.materialKey)}</p>
-                <p>{formatLength(s.thicknessUm, unit)} {unit} thick</p>
+                <p>{formatThickness(s.thicknessUm, unit)} thick</p>
                 <p>{s.bin}</p>
               </div>
             </div>

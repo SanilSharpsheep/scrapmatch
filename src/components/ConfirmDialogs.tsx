@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { StoreProblem } from '../data/rules'
 import { materialLabel } from '../domain/materials'
 import type { Match, PartRequest, Reuse, Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatSize, formatThickness } from '../domain/inches'
 import { formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
@@ -58,7 +58,7 @@ export function UseDialog({ match, request, onConfirm, onClose }: {
         <div>
           <dt>Piece</dt>
           <dd>
-            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatLength(stock.thicknessUm, unit)} {unit}
+            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatThickness(stock.thicknessUm, unit)}
           </dd>
         </div>
         <div>

@@ -2,7 +2,7 @@ import { Camera, Ruler, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { makeThumbnail, PHOTO_TYPES, PhotoProblem } from '../data/photo'
 import { StoreProblem } from '../data/rules'
-import { formatLength, formatSize, lengthText } from '../domain/inches'
+import { formatLength, formatSize, formatThickness, lengthText } from '../domain/inches'
 import { isMaterialKey, materialLabel, nextDisplayId } from '../domain/materials'
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, maybeMillimeters, sameLocation, validateStock, type Errors, type StockDraft } from '../domain/request'
 import type { Reuse, Stock, StockInput } from '../domain/types'
@@ -197,7 +197,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
           {leftoverOf ? (
             <p className="span-2">
               Same material as {leftoverOf.stock.displayId}: <strong>{materialLabel(leftoverOf.stock.materialKey)}</strong>,{' '}
-              <strong>{formatLength(leftoverOf.stock.thicknessUm, unit)} {unit}</strong> thick. It was{' '}
+              <strong>{formatThickness(leftoverOf.stock.thicknessUm, unit)}</strong> thick. It was{' '}
               {formatSize(leftoverOf.stock.widthUm, leftoverOf.stock.heightUm, unit)} {unit} before the cut.
             </p>
           ) : (

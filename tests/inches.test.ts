@@ -4,12 +4,12 @@ import { SAMPLE_REQUEST, sampleInventory } from '../src/data/sample'
 import { writeList } from '../src/data/transfer'
 import { explainBorrowedThickness, explainRejection, explainTight } from '../src/domain/explain'
 import {
-  convertPrice, convertText, formatDifferent, formatEstimate, formatLargeArea, formatLength, formatShortfall, formatSize, formatSmallArea,
+  convertPrice, convertText, formatDifferent, formatEstimate, formatLargeArea, formatLength, formatShortfall, formatSize, formatSmallArea, formatThickness,
   lengthText, parseLength, parsePriceIn, priceText, type Rounding, type Unit,
 } from '../src/domain/inches'
 import { labelHash, readLabelHash } from '../src/domain/label'
 import { gridSizeInches, layoutDrawing } from '../src/domain/layout'
-import { checkPiece, findMatches, isNearThickness } from '../src/domain/match'
+import { checkPiece, findMatches, isNearThickness, SAME_SHEET_UM } from '../src/domain/match'
 import { convertDraft, EMPTY_REQUEST, isBlank, STOCK_ROUNDING, validateRequest, validateStock, type RequestDraft } from '../src/domain/request'
 import type { Match, PartRequest, Rejection, Stock } from '../src/domain/types'
 import { estimateValueCents } from '../src/domain/value'
@@ -78,8 +78,23 @@ describe('showing inches', () => {
 
   it('adds millimeters when two different sizes would look the same', () => {
     expect(formatDifferent(4760, 4763, 'in')).toEqual(['3/16 in (4.76 mm)', '3/16 in (4.763 mm)'])
-    expect(formatDifferent(3175, 3200, 'in')).toEqual(['1/8 in', '0.126 in'])
+    expect(formatDifferent(3175, 3200, 'in')).toEqual(['1/8 in', '0.126 in (3.2 mm)'])
     expect(formatDifferent(3175, 3200, 'mm')).toEqual(['3.175 mm', '3.2 mm'])
+  })
+  it('never shows two thicknesses the same way, and marks rounded inches with the millimeters', () => {
+    const show = (um: number) => formatThickness(um, 'in')
+    expect([3175, 4763, 6350, 31750].map(show)).toEqual(['1/8 in', '3/16 in', '1/4 in', '1 1/4 in'])
+    expect([4750, 4760, 4775, 4800].map(show)).toEqual(['0.187 in (4.75 mm)', '3/16 in (4.76 mm)', '0.188 in (4.775 mm)', '0.189 in (4.8 mm)'])
+    expect(formatThickness(4760, 'mm')).toBe('4.76 mm')
+    const seen = Array.from({ length: 13_000 }, (_, i) => show(i + 1))
+    expect(new Set(seen).size).toBe(seen.length)
+  })
+  it('spots a fraction typed as a decimal, like 0.188 for 3/16, for every 64th', () => {
+    for (let n = 1; n <= 64; n++) {
+      const [exact, typed] = [`${n}/64`, (n / 64).toFixed(3)].map((text) => parseLength(n === 64 ? '1' : text, 'in', 'nearest'))
+      if (!exact.ok || !typed.ok) throw new Error(`${n}/64`)
+      expect(Math.abs(exact.value - typed.value)).toBeLessThanOrEqual(SAME_SHEET_UM)
+    }
   })
 
   it('shows areas in square inches and square feet', () => {

@@ -109,12 +109,25 @@ export const formatSize = (widthUm: number, heightUm: number, unit: Unit = 'mm')
 export const formatShortfall = (um: number, unit: Unit): string =>
   unit === 'in' && um < UM_PER_INCH / 1000 ? 'less than 0.001' : formatLength(um, unit)
 
-/** Two sizes being told apart. If they would look the same in inches, the exact millimeters are added. */
+/**
+ * A sheet thickness, with its unit. Thickness has to match exactly, so in inches the
+ * millimeters are added unless the text is a fraction that means exactly this size.
+ * Without them, sheets saved as 4.76 and 4.763 mm would both just say "3/16 in".
+ */
+export function formatThickness(um: number, unit: Unit): string {
+  const text = formatLength(um, unit)
+  if (unit === 'mm') return `${text} mm`
+  const typed = parseInches(text, 'nearest', false)
+  const exact = !text.includes('.') && typed.ok && typed.value === um
+  return exact ? `${text} in` : `${text} in (${formatMm(um)} mm)`
+}
+
+/** Two thicknesses being told apart. If they would look the same in inches, both get the exact millimeters. */
 export function formatDifferent(aUm: number, bUm: number, unit: Unit): [string, string] {
-  const texts = [aUm, bUm].map((um) => `${formatLength(um, unit)} ${unit}`)
-  return texts[0] === texts[1] && aUm !== bUm
-    ? [`${texts[0]} (${formatMm(aUm)} mm)`, `${texts[1]} (${formatMm(bUm)} mm)`]
-    : [texts[0], texts[1]]
+  const [a, b] = [aUm, bUm].map((um) => formatLength(um, unit))
+  return unit === 'in' && a === b && aUm !== bUm
+    ? [`${a} in (${formatMm(aUm)} mm)`, `${b} in (${formatMm(bUm)} mm)`]
+    : [formatThickness(aUm, unit), formatThickness(bUm, unit)]
 }
 
 /**

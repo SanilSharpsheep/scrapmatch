@@ -703,7 +703,7 @@ test('a thickness that fits nothing still leaves the others on offer', async ({ 
   await fillPart(page, PART)
   await page.getByRole('button', { name: 'Find matches' }).click()
   const options = page.getByTestId('thickness-options')
-  await expect(options).toContainText('6.35 mm (1 fits)')
+  await expect(options).toContainText('6.35 mm: 1 fits')
   await options.getByRole('button', { name: /^1\.5 mm, none fit/ }).click()
   await expect(options).toContainText('Other thicknesses')
   await expect(options.getByRole('button', { name: /^1\.5 mm/ })).toHaveCount(0)

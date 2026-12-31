@@ -3,7 +3,7 @@ import { explainMatch } from '../domain/explain'
 import { materialLabel } from '../domain/materials'
 import { formatPosition, partPositions, setupChecks, zeroWords, type Zero } from '../domain/setup'
 import type { Match, PartRequest } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatLength, formatSize, formatThickness } from '../domain/inches'
 import { useUnit } from '../lib/unit'
 import { PrintDrawing } from './FitDiagram'
 
@@ -23,7 +23,7 @@ export function PickSlip({ match, request, zero, sample }: { match: Match; reque
       <PrintDrawing stock={stock} request={request} shown={match.orientation} zero={zero} />
       <dl>
         <div><dt>Part</dt><dd>{request.quantity > 1 && `${request.quantity} × `}{request.partName}</dd></div>
-        <div><dt>Material</dt><dd>{materialLabel(stock.materialKey)}, {formatLength(stock.thicknessUm, unit)} {unit}</dd></div>
+        <div><dt>Material</dt><dd>{materialLabel(stock.materialKey)}, {formatThickness(stock.thicknessUm, unit)}</dd></div>
         <div><dt>Clear area</dt><dd>{formatSize(stock.widthUm, stock.heightUm, unit)} {unit}{stock.sizeFrom && ', estimated from a photo. Measure it first.'}</dd></div>
         <div><dt>Part as placed</dt><dd>{formatSize(placement.partWidthUm, placement.partHeightUm, unit)} {unit}{match.orientation === 90 ? ', turned 90°' : ''}</dd></div>
         {request.cutterUm || request.clampUm ? (

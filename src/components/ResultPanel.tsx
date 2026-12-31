@@ -6,7 +6,7 @@ import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../dom
 import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatLength, formatSize, formatThickness } from '../domain/inches'
 import { formatPercent, formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
@@ -231,7 +231,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
               </Cell>
             )}
             <Cell label="Material">
-              {materialLabel(stock.materialKey)}, <span className="mono">{formatLength(stock.thicknessUm, unit)}</span> {unit}
+              {materialLabel(stock.materialKey)}, <span className="mono">{formatThickness(stock.thicknessUm, unit)}</span>
             </Cell>
             <Cell label="Clear area" half="first">
               <span className="mono">{formatSize(stock.widthUm, stock.heightUm, unit)}</span> {unit}

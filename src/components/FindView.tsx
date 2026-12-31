@@ -1,7 +1,7 @@
 import { Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
-import { formatLength, lengthText, type Unit } from '../domain/inches'
+import { formatThickness, lengthText, type Unit } from '../domain/inches'
 import { areaOf, availableThicknesses, canDraw, CUTTER_ROOM_UM, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces, roomBeside, smallerIfTurned } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import { readZero } from '../domain/setup'
@@ -400,7 +400,7 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
               <p>
                 {exact
                   ? `Other thicknesses of ${materialLabel(request.materialKey)} you have:`
-                  : `No available ${materialLabel(request.materialKey)} piece is ${formatLength(request.thicknessUm, unit)} ${unit} thick. Thicknesses you have:`}
+                  : `No available ${materialLabel(request.materialKey)} piece is ${formatThickness(request.thicknessUm, unit)} thick. Thicknesses you have:`}
               </p>
               <ul className="chip-row">
                 {others.map((t) => (
@@ -408,10 +408,10 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
                     <button
                       type="button"
                       className="button small"
-                      aria-label={`${formatLength(t.thicknessUm, unit)} ${unit}, ${t.fits === 0 ? 'none fit' : plural(t.fits, 'piece fits', 'pieces fit')}. Search again at this thickness`}
+                      aria-label={`${formatThickness(t.thicknessUm, unit)}, ${t.fits === 0 ? 'none fit' : plural(t.fits, 'piece fits', 'pieces fit')}. Search again at this thickness`}
                       onClick={() => onThickness(t.example)}
                     >
-                      {formatLength(t.thicknessUm, unit)} {unit} <span className="quiet">({t.fits === 0 ? 'none fit' : plural(t.fits, 'fits', 'fit')})</span>
+                      {formatThickness(t.thicknessUm, unit)}: <span className="quiet">{t.fits === 0 ? 'none fit' : plural(t.fits, 'fits', 'fit')}</span>
                     </button>
                   </li>
                 ))}
