@@ -48,7 +48,7 @@ A link that ends in `#sample` opens the sample directly.
 
 1.11.3 fixes about 50 small bugs. The owner found the thickness one. Claude agents found the rest by going through long sequences, printing, keyboard use and the wording. It was not a test with students.
 
-- In inches, thicknesses can be told apart. Sheets saved as 4.76 and 4.763 mm used to read "3/16 in" twice. Rounded inches now show the millimeters too. A part typed as 0.188 in is told that a 3/16 in sheet may be the same one.
+- In inches, thicknesses can be told apart. Sheets saved as 4.76 and 4.763 mm used to read "3/16 in" twice. Rounded inches now show the millimeters too. A part typed as 0.188 in is told that a 3/16 in sheet may be the same one. For that, the "may be the same sheet" note now covers a difference of up to 0.013 mm. It was 0.01 mm. The piece is still refused.
 - When two people cut the same piece, the later cut and its leftovers are kept behind the earlier one. If the earlier one was a mistake and is undone, the piece stays used. Before, it came back as available.
 - Undoing a cut no longer puts an old size and shelf back over newer ones. Renamed and swapped IDs go through when lists are combined.
 - A scanned label is always about this device's own list, even if the sample was open.
