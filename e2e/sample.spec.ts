@@ -291,3 +291,17 @@ test('the near-miss hint under the answer follows the chosen unit', async ({ pag
   await expect(page.locator('.nudge-near')).toContainText(' in too narrow')
   await expect(page.locator('.nudge-near')).not.toContainText('mm')
 })
+
+test('the drawing gives back the room when its row gets shorter again', async ({ page }) => {
+  await openSample(page)
+  const height = () => page.locator('.drawing-frame').evaluate((frame) => Math.round(frame.getBoundingClientRect().height))
+  const drawn = () => diagram(page).evaluate((drawing) => Math.round(drawing.getBoundingClientRect().height))
+  await expect.poll(async () => (await height()) - (await drawn())).toBe(0)
+  const first = await height()
+  const row = page.locator('.title-block')
+  await row.evaluate((side) => (side as HTMLElement).style.setProperty('min-height', '900px'))
+  await expect.poll(drawn).toBeGreaterThan(first + 100)
+  await row.evaluate((side) => (side as HTMLElement).style.removeProperty('min-height'))
+  await expect.poll(height).toBe(first)
+  await expect.poll(drawn).toBe(first)
+})

@@ -4,7 +4,32 @@ import { addPiece, diagram, expect, fillPart, heading, openSample, PART, rotatio
 const form = (page: Page) => page.getByRole('form', { name: 'Part to match' })
 const openTooling = (page: Page) => form(page).getByText('Cutter, clamps and zero (optional)').click()
 /** How many sheets of paper it takes. */
-const pages = async (page: Page, format = 'Letter') => (await page.pdf({ format, margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' }, path: `test-results/setup-${test.info().title.slice(0, 12).replace(/\W/g, '')}.pdf` })).toString('latin1').match(/\/Type\s*\/Page\b/g)!.length
+const PAPER = { Letter: { width: 21.59, height: 27.94 }, A4: { width: 21, height: 29.7 } }
+const MARGIN = 1
+const pages = async (page: Page, format: keyof typeof PAPER = 'Letter') => {
+  const measured = await measuredPages(page, format)
+  // Only Chrome can make a PDF here. It also proves that measuring gives the right count.
+  if (page.context().browser()?.browserType().name() !== 'chromium') return measured
+  const margin = `${MARGIN}cm`
+  const pdf = await page.pdf({ format, margin: { top: margin, bottom: margin, left: margin, right: margin }, path: `test-results/setup-${test.info().title.slice(0, 12).replace(/\W/g, '')}.pdf` })
+  const printed = pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)!.length
+  expect(measured).toBe(printed)
+  return printed
+}
+/** Lays the page out for paper at the width of the sheet, then counts how many sheets that height needs. */
+async function measuredPages(page: Page, format: keyof typeof PAPER): Promise<number> {
+  const px = (cm: number) => Math.floor((cm / 2.54) * 96)
+  const before = page.viewportSize()!
+  const sheet = { width: px(PAPER[format].width - 2 * MARGIN), height: px(PAPER[format].height - 2 * MARGIN) }
+  await page.emulateMedia({ media: 'print' })
+  await page.setViewportSize(sheet)
+  await expect(page.locator('.pick-slip')).toBeVisible()
+  await expect(page.locator('.finder-form')).toBeHidden()
+  const height = await page.evaluate(() => document.body.getBoundingClientRect().height)
+  await page.emulateMedia({ media: null })
+  await page.setViewportSize(before)
+  return Math.ceil(height / sheet.height)
+}
 
 test('one part: the setup sheet gives its position from the chosen corner, on one page', async ({ page }) => {
   await openSample(page)
