@@ -224,12 +224,16 @@ test('finishing the tour on a phone leaves the last buttons on screen', async ({
   for (const title of ['Where to look first', 'It spotted something better', 'Same part, smaller piece', 'Every "no" has a reason', 'Cut it, then log it']) {
     await box.locator('.driver-popover-next-btn').click()
     await expect(box).toContainText(title)
+    await page.waitForTimeout(600)
   }
+  // The tour scrolls smoothly, so let it arrive first.
+  const target = page.getByRole('button', { name: 'Mark as used' })
+  await expect(target).toBeInViewport()
   await page.waitForTimeout(700)
   await box.getByRole('button', { name: 'Try it myself' }).click()
   await expect(box).toHaveCount(0)
   await page.waitForTimeout(300)
-  await expect(page.getByRole('button', { name: 'Mark as used' })).toBeInViewport()
+  await expect(target).toBeInViewport()
 })
 
 test('a printed "no" never promises a list that is not there', async ({ page }) => {
