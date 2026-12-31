@@ -2009,7 +2009,8 @@ main {
   .finder-result:has(.pick-slip) > :not(.pick-slip) {
     display: none !important;
   }
-  .finder-result :is(button, .compare, .mobile-switch, .scan-light) {
+  /* The rack is made of buttons, so it would print empty. */
+  .finder-result :is(button, .compare, .mobile-switch, .scan-light, .rack-panel) {
     display: none !important;
   }
   .result-head {

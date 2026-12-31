@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 import { addPiece, diagram, expect, fillPart, heading, openSample, PART, PLATE, rotation, test } from './helpers'
 
 /** Bugs that only showed when things were done in an unusual order. */
@@ -22,9 +22,10 @@ test('a preview does not carry over to a new answer', async ({ page }) => {
   await expect(page.getByTestId('fit-status')).toHaveText('Fits turned 90°')
   await page.getByRole('radio', { name: /As entered/ }).check()
   await expect(page.getByTestId('fit-status')).toContainText("Doesn't fit as entered")
-  await addPiece(page, { material: 'Aluminum 6061-T6', id: 'Z-9', thickness: '3.175', width: '191', height: '91', location: 'Z9' })
+  await addPiece(page, { material: 'Aluminum 6061-T6', id: 'Z-9', thickness: '3.175', width: '91', height: '191', location: 'Z9' })
   await expect(heading(page)).toHaveText('Check Z9 first')
-  await expect(page.getByTestId('fit-status')).toHaveText('Fits as entered')
+  await expect(page.getByTestId('fit-status')).toHaveText('Fits turned 90°')
+  await expect(page.getByRole('button', { name: 'Mark as used' })).toBeEnabled()
 })
 
 test('the sample keeps its search and filters to itself', async ({ page }) => {
@@ -111,36 +112,51 @@ test('the profile form moves to the mistake', async ({ page }) => {
   await expect(page.locator('#edit-name')).toBeFocused()
 })
 
-test('undo names the shelf the piece is on now', async ({ page }) => {
-  await openSample(page)
-  await page.getByRole('button', { name: 'Mark as used' }).click()
-  await page.getByRole('button', { name: 'Yes, mark as used' }).click()
-  await page.getByTestId('notice').getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByTestId('notice')).toHaveText('AL-021 is available again in A1.')
+/** A teammate with their own browser and their own list. */
+async function teammate(browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({ baseURL })
+  await context.addInitScript(() => localStorage.setItem('scrapmatch.profile', '{"name":"Sam","team":"Test team"}'))
+  return context.newPage()
+}
+async function save(from: Page) {
+  await tab(from, 'Inventory').click()
+  const [file] = await Promise.all([from.waitForEvent('download'), from.getByRole('button', { name: 'Save list to a file' }).click()])
+  return file.path()
+}
+async function open(to: Page, path: string) {
+  await tab(to, 'Inventory').click()
+  await to.getByLabel('ScrapMatch file').setInputFiles(path)
+}
+async function cut(who: Page, name: string) {
+  await tab(who, 'Find a piece').click()
+  await fillPart(who, { ...PART, name, width: '80', height: '180' })
+  await who.getByRole('button', { name: 'Find matches' }).click()
+  await who.getByRole('button', { name: 'Mark as used' }).click()
+  await who.getByRole('button', { name: 'Yes, mark as used' }).click()
+  await expect(who.getByTestId('notice')).toContainText('marked as used')
+}
+
+test('undo names the shelf a teammate moved the piece to', async ({ page, browser, baseURL }) => {
+  const second = await teammate(browser, baseURL)
+  await page.goto('/')
+  await second.goto('/')
+  await addPiece(page)
+  await open(second, await save(page))
+  await expect(second.getByTestId('notice')).toContainText('1 added')
+  await cut(page, 'Bracket')
+  await second.getByRole('button', { name: 'Edit AL-001' }).click()
+  await second.getByRole('dialog').getByLabel('Location').fill('Shelf C3')
+  await second.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await open(page, await save(second))
+  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await tab(page, 'History').click()
+  await page.getByRole('button', { name: 'Undo reuse of AL-001' }).click()
+  await expect(page.getByTestId('notice')).toHaveText('AL-001 is available again in Shelf C3.')
+  await second.context().close()
 })
 
 test('two teammates cut the same piece: undoing one keeps the other', async ({ page, browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL })
-  const second = await context.newPage()
-  const signIn = () => localStorage.setItem('scrapmatch.profile', '{"name":"Sam","team":"Test team"}')
-  await context.addInitScript(signIn)
-  const save = async (from: Page) => {
-    await tab(from, 'Inventory').click()
-    const [file] = await Promise.all([from.waitForEvent('download'), from.getByRole('button', { name: 'Save list to a file' }).click()])
-    return file.path()
-  }
-  const open = async (to: Page, path: string) => {
-    await tab(to, 'Inventory').click()
-    await to.getByLabel('ScrapMatch file').setInputFiles(path)
-  }
-  const cut = async (who: Page, name: string) => {
-    await tab(who, 'Find a piece').click()
-    await fillPart(who, { ...PART, name, width: '80', height: '180' })
-    await who.getByRole('button', { name: 'Find matches' }).click()
-    await who.getByRole('button', { name: 'Mark as used' }).click()
-    await who.getByRole('button', { name: 'Yes, mark as used' }).click()
-    await expect(who.getByTestId('notice')).toContainText('marked as used')
-  }
+  const second = await teammate(browser, baseURL)
   await page.goto('/')
   await second.goto('/')
   await addPiece(page)
@@ -157,7 +173,7 @@ test('two teammates cut the same piece: undoing one keeps the other', async ({ p
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await page.reload()
   await expect(page.getByRole('listitem')).toContainText('Real bracket')
-  await context.close()
+  await second.context().close()
 })
 
 test('printing without an answer still puts something on paper', async ({ page }) => {
