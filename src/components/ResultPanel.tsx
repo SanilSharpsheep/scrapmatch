@@ -79,7 +79,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
 
   return (
     <section className="result" aria-labelledby="result-title">
-      <header className={`result-head${match ? ' names-bin' : ''}`}>
+      <header className={`result-head${match ? ' names-bin' : ''}${stock.bin.length > 3 ? ' long-bin' : ''}`}>
         <h2 id="result-title" ref={headingRef} tabIndex={-1}>
           <Title subject={subject} rank={rank} request={request} />
         </h2>
@@ -87,6 +87,9 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
           <div className="result-actions">
             <button type="button" className="button primary" disabled={previewing} onClick={onUse}>
               <Check size={18} aria-hidden="true" /> Mark as used
+            </button>
+            <button type="button" className="button" aria-label={`Not there: ${stock.displayId}`} onClick={onNotThere}>
+              <SearchX size={18} aria-hidden="true" /> Not there
             </button>
             <button type="button" className="button" disabled={previewing} onClick={() => window.print()}>
               <Printer size={18} aria-hidden="true" /> Print setup sheet
@@ -117,14 +120,6 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
           </p>
         )}
         {!match && nudges && <p className="quiet">{nudges}</p>}
-        {match && (
-          <p className="look-line">
-            <span>Can't find it in {stock.bin}?</span>{' '}
-            <button type="button" className="button small" aria-label={`Not there: ${stock.displayId}`} onClick={onNotThere}>
-              <SearchX size={16} aria-hidden="true" /> Not there
-            </button>
-          </p>
-        )}
         <NotThere missing={missing} onFound={onFound} />
         {thicknessNote && (
           <p className="notice notice-warning result-note" data-testid="thickness-note">

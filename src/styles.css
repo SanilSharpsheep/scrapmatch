@@ -605,13 +605,6 @@ main {
 .result-head > .notice {
   padding: 8px 14px;
 }
-.look-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-top: 8px;
-}
 .not-there {
   display: grid;
   gap: 8px;
@@ -633,6 +626,27 @@ main {
   flex: none;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* Three buttons leave no room for the heading at these widths, or beside a long location. */
+@media (min-width: 1001px) and (max-width: 1340px), (min-width: 681px) and (max-width: 900px) {
+  .result-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .result-actions {
+    order: 1;
+    margin-top: 10px;
+  }
+}
+.result-head.long-bin {
+  grid-template-columns: minmax(0, 1fr);
+}
+.long-bin .result-actions {
+  order: 1;
+  margin-top: 10px;
+}
+.result-head > .not-there,
+.result-head > .result-note {
+  order: 2;
 }
 
 .sheet {
@@ -2040,7 +2054,7 @@ main {
   .finder-result :is(button, .compare, .mobile-switch, .scan-light, .rack-panel) {
     display: none !important;
   }
-  .finder-result :is(.thickness-options:has(button), .look-line) {
+  .finder-result .thickness-options:has(button) {
     display: none !important;
   }
   /* Plain blocks, because a grid can print one panel over the end of another at a page break. */
