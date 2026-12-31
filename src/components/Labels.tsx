@@ -43,7 +43,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
         )}
         {wifi && (
           <p className="labels-local">
-            These codes only work on this Wi-Fi, while ScrapMatch is running on this computer. For labels that keep
+            These codes only work on this Wi-Fi, while ScrapMatch is running on the computer that started it. For labels that keep
             working, save this list to a file, combine it in the online version, and print them there.
           </p>
         )}

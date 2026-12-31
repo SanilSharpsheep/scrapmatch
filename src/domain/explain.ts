@@ -42,9 +42,9 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
       return `Wrong thickness. This is ${has}. The part needs exactly ${needs}.`
     }
     case 'margin':
-      return edgeCause(request) === 'the margin'
+      return edgeCause(request, rejection) === 'the margin'
         ? `A ${formatLength(request.marginUm, unit)} ${unit} margin on every side leaves no usable area on this piece.`
-        : `Keeping ${describeEdges(request, unit)} for ${edgeCause(request)} leaves no usable area on this piece.`
+        : `Keeping ${describeEdges(request, unit)} for ${edgeCause(request, rejection)} leaves no usable area on this piece.`
     case 'quantity': {
       const p = rejection.closest
       const turned = p.orientation === 90 ? ', even with the parts turned' : ''

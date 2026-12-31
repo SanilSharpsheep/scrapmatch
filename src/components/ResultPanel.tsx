@@ -32,7 +32,7 @@ interface Props {
   subject: Match | SizeRejection
   /** 0 for the best match. */
   rank: number
-  /** False when the better match is the same size, only listed first. */
+  /** False when the better match has the same area and is only listed first. */
   smallerFits: boolean
   /** How many pieces fit in all. */
   total: number
@@ -104,7 +104,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
         {match && (
           <p className="quiet">
             {/* The offer above already compares the pieces, so it takes the place of this line. */}
-            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece of the same size also fits.') : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
             {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
             {nudges}

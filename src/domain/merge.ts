@@ -82,13 +82,11 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
   }
   const alreadyKnown = new Set(mine.history.flatMap((r) => (r.also ?? []).map((u) => u.id)))
   const useOf = new Map<string, Reuse>()
-  /** Uses that do not count for now, so nothing cut under them can stay either. */
-  const later = new Set<string>()
+  const twice: Reuse[] = []
   for (const [stockId, uses] of usesOf) {
     const [first, ...also] = [...uses.values()].sort(byTime)
     useOf.set(stockId, also.length ? { ...first, also } : first)
-    for (const use of also) later.add(use.id)
-    if (also.some((use) => !alreadyKnown.has(use.id))) report.usedTwice.push(first.stock.displayId)
+    if (also.some((use) => !alreadyKnown.has(use.id))) twice.push(first)
   }
 
   const myStock = new Map(mine.stock.map((s) => [s.id, s]))
@@ -105,7 +103,8 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
   const survives = (s: Stock): boolean => useOf.has(s.id) || lastSeen(s) > (removed.get(s.id) ?? -1)
   const keepers: Stock[] = []
   for (const s of all.values()) {
-    const cutGone = s.cutFrom !== undefined && (removed.has(s.cutFrom) || later.has(s.cutFrom))
+    // What was left of a later cut stays, because that cut comes forward if the earlier one is undone.
+    const cutGone = s.cutFrom !== undefined && removed.has(s.cutFrom)
     if (cutGone && !useOf.has(s.id)) {
       if (myStock.has(s.id) || survives(s)) report.lostCut.push(s.displayId)
       markRemoved(s.id, lastSeen(s))
@@ -145,6 +144,8 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
       }
     }
   }
+  // Not for a piece that was left out above. Someone here may have a different piece with that ID.
+  report.usedTwice = twice.filter((r) => final.has(r.stockId)).map((r) => r.stock.displayId)
   const stock: Stock[] = []
   for (const chosen of final.values()) {
     const own = myStock.get(chosen.id)

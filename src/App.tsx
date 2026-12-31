@@ -80,10 +80,10 @@ export function App() {
       if (event.key !== null && event.key !== PROFILE && event.key !== SIGNED_OUT) return
       const next = profiles.read()
       setProfile(next)
-      // The sample is open to anyone, so what someone is doing there stays.
-      if (next.status !== 'in' && !sample) {
-        setDialog(null)
-        setNotice(null)
+      if (next.status !== 'in') {
+        // The sample is open to anyone, so what someone is doing there stays.
+        setDialog((open) => (sample && open?.kind !== 'profile' ? open : null))
+        if (!sample) setNotice(null)
       }
       // The profile was removed in another tab, so this one lets go of what that person was typing too.
       if (event.key === PROFILE && event.newValue === null) setOwnFinder((old) => emptyFinder(old.draft.unit ?? 'mm'))
@@ -188,9 +188,8 @@ export function App() {
     })
   }, [personal])
   useEffect(() => {
-    if (!draftReady.current) return
     if (!isBlank(ownFinder.draft)) draftHadText.current = true
-    else if (!draftHadText.current) return
+    if (!draftReady.current || !draftHadText.current) return
     const timer = window.setTimeout(() => void personal.saveDraft(ownFinder.draft), 300)
     return () => window.clearTimeout(timer)
   }, [personal, ownFinder.draft])

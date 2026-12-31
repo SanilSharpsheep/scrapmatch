@@ -215,3 +215,30 @@ test('on the setup sheet an X and its Y stay on one line', async ({ page }) => {
   expect(Math.max(...rows.map((r) => r.lines))).toBe(1)
   expect(Math.max(...rows.map((r) => r.right))).toBeLessThanOrEqual(718)
 })
+
+test('finishing the tour on a phone leaves the last buttons on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.goto('/#sample')
+  await page.getByRole('button', { name: 'Guided tour' }).click()
+  const box = page.locator('.driver-popover')
+  for (const title of ['Where to look first', 'It spotted something better', 'Same part, smaller piece', 'Every "no" has a reason', 'Cut it, then log it']) {
+    await box.locator('.driver-popover-next-btn').click()
+    await expect(box).toContainText(title)
+  }
+  await page.waitForTimeout(700)
+  await box.getByRole('button', { name: 'Try it myself' }).click()
+  await expect(box).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('button', { name: 'Mark as used' })).toBeInViewport()
+})
+
+test('a printed "no" never promises a list that is not there', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page, { ...PLATE, thickness: '6.35' })
+  await fillPart(page, { ...PART, width: '50', height: '50' })
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  await expect(page.getByTestId('thickness-options')).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByTestId('thickness-options')).toBeHidden()
+  await expect(page.getByText('Wrong thickness. This is 6.35 mm.')).toBeVisible()
+})

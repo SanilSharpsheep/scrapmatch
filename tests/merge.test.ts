@@ -188,7 +188,8 @@ describe('combining two lists', () => {
         // Every used piece has exactly one use, and every leftover has its cut.
         const { stock, history } = read(a)
         expect(stock.filter((x) => x.status === 'used').map((x) => x.id).sort()).toEqual(history.map((r) => r.stockId).sort())
-        for (const x of stock) if (x.cutFrom) expect(history.some((r) => r.id === x.cutFrom)).toBe(true)
+        const cuts = history.flatMap((r) => [r, ...(r.also ?? [])])
+        for (const x of stock) if (x.cutFrom) expect(cuts.some((r) => r.id === x.cutFrom)).toBe(true)
       }
     }
     expect(uses).toBeGreaterThan(50)
@@ -242,6 +243,41 @@ describe('two people cut the same piece', () => {
     await send(a, b)
     expect([status(a, 'AL-1'), status(b, 'AL-1')]).toEqual(['used', 'used'])
     expect(read(b).history.map((r) => r.request.partName)).toEqual(['Real cut'])
+  })
+
+  it('brings the leftover back with the real cut, whichever way the lists were combined', async () => {
+    for (const bothFirst of [false, true]) {
+      const { a, b } = await pair('AL-1')
+      const wrong = await a.confirmReuse(find(a, 'AL-1')!, cutFor('Mistake'))
+      tick()
+      const real = await b.confirmReuse(find(b, 'AL-1')!, cutFor('Real cut'))
+      await b.addStock({ ...input('AL-2'), widthUm: 100_000, heightUm: 60_000 }, real.id)
+      await send(b, a)
+      if (bothFirst) await send(a, b)
+      // It can be corrected while its cut waits.
+      const waiting = find(a, 'AL-2')!
+      tick()
+      await a.updateStock(waiting.id, waiting.revision, { ...input('AL-2', 250, 'D4'), widthUm: 100_000, heightUm: 60_000 })
+      await a.undoReuse(wrong.id)
+      await send(a, b)
+      await send(b, a)
+      expect(shape(a)).toEqual(shape(b))
+      for (const s of [a, b]) expect(find(s, 'AL-2')).toMatchObject({ cutFrom: real.id, status: 'available', bin: 'D4' })
+      // The usual guard still knows where it came from.
+      await a.confirmReuse(find(a, 'AL-2')!, request({ width: '50', height: '40' }))
+      await expect(a.undoReuse(real.id)).rejects.toMatchObject({ code: 'leftover' })
+    }
+  })
+
+  it('does not report a cut of a piece that was left out because of its ID', async () => {
+    const { a, b } = await pair('AL-1')
+    await a.confirmReuse(find(a, 'AL-1')!, cutFor('One'))
+    tick()
+    await b.confirmReuse(find(b, 'AL-1')!, cutFor('Two'))
+    await send(b, a)
+    const c = new MemoryStore('temporary')
+    await c.addStock(input('AL-1', 200))
+    expect(await send(a, c)).toMatchObject({ sameId: ['AL-1'], usedTwice: [] })
   })
 
   it('refuses a file whose set-aside cut is damaged', async () => {
@@ -351,12 +387,13 @@ it('three people: a cut that nobody undid is never lost', async () => {
     return Math.floor((seed / 2 ** 32) * max)
   }
   let twice = 0
-  for (let round = 0; round < 150; round++) {
+  for (let round = 0; round < 300; round++) {
     const { a, b } = await pair('S-1', 'S-2', 'S-3')
     const c = new MemoryStore('temporary')
     await send(a, c)
     const people = [a, b, c]
     const real = new Set<string>()
+    const leftovers: { id: string; cut: string }[] = []
     for (let step = 0; step < 30; step++) {
       tick()
       const who = people[random(3)]
@@ -367,7 +404,11 @@ it('three people: a cut that nobody undid is never lost', async () => {
         if (action <= 1 && any) real.add((await who.confirmReuse(any, request())).id)
         else if (action === 2 && history.length) real.delete((await who.undoReuse(history[random(history.length)].id)).id)
         else if (action === 3 && any) await who.updateStock(any.id, any.revision, input(any.displayId, 190 + random(60)))
-        else if (action === 4 && history.length) await who.addStock({ ...input(`L-${round}-${step}`), widthUm: 100_000, heightUm: 20_000 }, history[random(history.length)].id)
+        else if (action === 4 && history.length) {
+          const cut = history[random(history.length)].id
+          const { id } = await who.addStock({ ...input(`L-${round}-${step}`), widthUm: 100_000, heightUm: 20_000 }, cut)
+          leftovers.push({ id, cut })
+        }
         else if (action >= 5) twice += (await send(people[random(3)], who)).usedTwice.length
       } catch {
         /* A refused action is fine. */
@@ -382,6 +423,8 @@ it('three people: a cut that nobody undid is never lost', async () => {
     const kept = new Set(read(a).history.flatMap((r) => [r.id, ...(r.also ?? []).map((u) => u.id)]))
     expect([...real].filter((id) => !kept.has(id)), `round ${round}`).toEqual([])
     expect([...kept].filter((id) => !real.has(id)), `round ${round}`).toEqual([])
+    // What was left of a cut that still stands is still there, and still knows its cut.
+    for (const x of leftovers) if (real.has(x.cut)) expect(read(a).stock.find((s) => s.id === x.id)?.cutFrom, `round ${round}`).toBe(x.cut)
   }
   expect(twice).toBeGreaterThan(20)
 })

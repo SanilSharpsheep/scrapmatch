@@ -2013,6 +2013,19 @@ main {
   .finder-result :is(button, .compare, .mobile-switch, .scan-light, .rack-panel) {
     display: none !important;
   }
+  .finder-result .thickness-options:has(button) {
+    display: none !important;
+  }
+  /* Plain blocks, because a grid can print one panel over the end of another at a page break. */
+  .finder-result:not(:has(.pick-slip)) {
+    display: block;
+  }
+  .finder-result:not(:has(.pick-slip)) > * {
+    margin-bottom: 16px;
+  }
+  .finder-result :is(.list-panel, .row) {
+    break-inside: avoid;
+  }
   .result-head {
     background: none !important;
     color: #000 !important;

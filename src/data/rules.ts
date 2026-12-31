@@ -79,6 +79,9 @@ export function planUndo(
   return { restored: { ...stock, status: 'available', restoredAt: Date.now(), revision: stock.revision + 1 }, removeIds }
 }
 
+/** The cut a leftover came from, even while an earlier cut of the same piece counts instead. */
+export const findCut = (history: Reuse[], id: string): Reuse | undefined => history.flatMap((r) => [r, ...(r.also ?? [])]).find((r) => r.id === id)
+
 /** A leftover must be smaller than what was there, or something was measured wrong. */
 export function checkLeftover(reuse: Reuse | undefined, input: StockInput, siblings: Stock[]): void {
   if (!reuse) throw new StoreProblem('undone', 'That reuse was undone, so there is no leftover to add.')
@@ -112,7 +115,7 @@ export function planCombine(mine: TeamState, theirs: TeamState, reviewed?: TeamS
     throw new StoreProblem('changed', 'Your inventory changed during review. Choose the file again to see the new changes.')
   }
   const plan = mergeTeam(mine, theirs)
-  const cuts = new Map(plan.state.history.map((r) => [r.id, r]))
+  const cuts = new Map(plan.state.history.flatMap((r) => [r, ...(r.also ?? [])]).map((r) => [r.id, r]))
   const children = new Map<string, Stock[]>()
   for (const piece of plan.state.stock) {
     if (!piece.cutFrom) continue

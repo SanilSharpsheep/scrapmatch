@@ -44,9 +44,11 @@ const isPlain = (request: Space): boolean => !request.cutterUm && !request.clamp
 export const edgeWord = (request: Space): string => (isPlain(request) ? 'margin' : 'edge space')
 
 /** What decided the edge space, so a person knows which box to change. */
-export function edgeCause(request: Space): string {
+export function edgeCause(request: Space, left: { usableWidthUm: number; usableHeightUm: number }): string {
   const { xUm, yUm } = edgeSpace(request)
-  if (xUm === request.marginUm && yUm === request.marginUm) return 'the margin'
+  // Only the direction that ran out of room matters.
+  const failed = [...(left.usableWidthUm <= 0 ? [xUm] : []), ...(left.usableHeightUm <= 0 ? [yUm] : [])]
+  if (failed.every((um) => um === request.marginUm)) return 'the margin'
   return request.cutterUm && request.clampUm ? 'the cutter and clamps' : request.cutterUm ? 'the cutter' : 'the clamps'
 }
 

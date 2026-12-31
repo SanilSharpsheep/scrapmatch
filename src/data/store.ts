@@ -6,6 +6,7 @@ import { newId } from '../lib/id'
 import {
   checkLeftover,
   duplicateId,
+  findCut,
   planCombine,
   planReuse,
   planUndo,
@@ -144,7 +145,7 @@ export class MemoryStore extends ObservableStore implements Store {
     this.#requireFreeId(input.displayId, id)
     if (current.cutFrom) {
       const { cutFrom } = current
-      checkLeftover(this.#history.find((r) => r.id === cutFrom), input, this.#leftoversOf(cutFrom).filter((s) => s.id !== id))
+      checkLeftover(findCut(this.#history, cutFrom), input, this.#leftoversOf(cutFrom).filter((s) => s.id !== id))
     }
     this.#replace(edited(current, input))
     this.#publish()
@@ -374,7 +375,7 @@ export class PersonalStore extends ObservableStore implements Store {
       await this.#requireFreeId(input.displayId, id)
       if (current.cutFrom) {
         const siblings = (await this.#leftoversOf(current.cutFrom)).filter((s) => s.id !== id)
-        checkLeftover(await this.#db.history.get(current.cutFrom), input, siblings)
+        checkLeftover(findCut(await this.#db.history.toArray(), current.cutFrom), input, siblings)
       }
       await this.#db.stock.put(toDisk(edited(current, input)))
     }, input.photo)
