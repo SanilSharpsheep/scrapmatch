@@ -1,11 +1,12 @@
 import { useAutoAnimate } from '@formkit/auto-animate/react'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { explainRejection } from '../domain/explain'
 import { canDraw, isNearThickness } from '../domain/match'
 import type { MatchResult, PartRequest, Rejection, Stock } from '../domain/types'
 import { longestSide } from '../domain/layout'
 import { formatSize } from '../domain/inches'
 import { formatPercent } from '../domain/units'
+import { focusInView } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { MiniShape } from './MiniShape'
 
@@ -72,7 +73,7 @@ export function MatchList({ result, request, selectedId, onSelect, onThickness }
         <section className="panel list-panel" aria-labelledby="rejected-title">
           <h3 id="rejected-title">Why others didn't fit</h3>
           <ul ref={misses}>
-            <Limited items={open} noun="pieces">
+            <Limited items={open} noun="pieces" inList>
               {(rejection) => (
                 <li key={rejection.stock.id} className={`row ${rejection.stock.id === selectedId ? 'is-selected' : ''}`}>
                   <MiniShape
@@ -135,17 +136,28 @@ function ShowButton({ rejection, onSelect, active }: { rejection: Rejection; onS
 }
 
 /** Keeps a long inventory readable: the first few rows, then a button for the rest. */
-function Limited<T>({ items, noun, children }: { items: T[]; noun: string; children: (item: T, index: number) => React.ReactNode }) {
+function Limited<T>({ items, noun, inList, children }: { items: T[]; noun: string; /** Inside a ul, where everything has to be an li. */ inList?: boolean; children: (item: T, index: number) => React.ReactNode }) {
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, FIRST)
+  const showAll = (event: MouseEvent<HTMLButtonElement>) => {
+    const list = event.currentTarget.closest('fieldset, ul')
+    setAll(true)
+    // This button goes away, so carry on at the first row it brought in.
+    window.setTimeout(() => {
+      const row = list?.querySelectorAll<HTMLElement>('.row')[FIRST]
+      if (row) row.tabIndex = -1
+      focusInView(row?.querySelector('input') ?? row)
+    }, 0)
+  }
+  const more = (
+    <button type="button" className="button small more" onClick={showAll}>
+      Show all {items.length} {noun}
+    </button>
+  )
   return (
     <>
       {shown.map(children)}
-      {items.length > shown.length && (
-        <button type="button" className="button small more" onClick={() => setAll(true)}>
-          Show all {items.length} {noun}
-        </button>
-      )}
+      {items.length > shown.length && (inList ? <li>{more}</li> : more)}
     </>
   )
 }

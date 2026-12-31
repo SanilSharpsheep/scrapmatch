@@ -52,6 +52,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const heading = useRef<HTMLHeadingElement>(null)
   const [focusResult, setFocusResult] = useState(sample ? 1 : 0)
   const [view, setView] = useState<ViewState | null>(null)
+  /** Which answer the preview belongs to, so it never carries over to another one. */
+  const [viewedFor, setViewedFor] = useState('')
   const timers = useRef<number[]>([])
 
   // Everything below is worked out fresh from the form and the inventory.
@@ -204,6 +206,11 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   }
 
   const subject = result && pickSubject(result, selectedId)
+  const answer = subject ? `${subject.stock.id}:${defaultOrientation(subject)}` : ''
+  if (answer !== viewedFor) {
+    setViewedFor(answer)
+    if (view && !view.playing) setView(null)
+  }
   // Left out if that piece was deleted or its thickness was edited since.
   const lender = finder.borrowed && inventory.find((s) => s.id === finder.borrowed?.stockId && s.thicknessUm === request?.thicknessUm)
   const thicknessNote =
@@ -248,6 +255,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               fitIds={result.matches.map((m) => m.stock.id)}
               subject={subject}
               rank={rank}
+              smallerFits={rank > 0 && areaOf(result.matches[0].stock) < areaOf(subject.stock)}
               total={result.matches.length}
               keeps={keeps}
               turnFor={turnFor}
@@ -379,7 +387,9 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
           : nothingLeft
             ? 'Every piece in this inventory is already marked as used.'
             : n > 0
-              ? 'Nothing fits the way the part was entered, but turning it would help.'
+              ? room > 0
+                ? `No piece holds all ${quantity} the way the part was entered, but turning it would help.`
+                : 'Nothing fits the way the part was entered, but turning it would help.'
               : room >= quantity
                 ? `Used together, the pieces below have room for ${room}. Choose Show on one to plan part of the job from it.`
                 : room > 0

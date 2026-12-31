@@ -28,6 +28,8 @@ export function PhotoMeasure({ onUse, onClose }: Props) {
   const [file, setFile] = useState<File>()
   const [photo, setPhoto] = useState<OpenedPhoto>()
   const [error, setError] = useState<string>()
+  /** Kept here, so choosing another photo does not quietly change the paper back. */
+  const [referenceKey, setReferenceKey] = useState<string>(REFERENCES[0].key)
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo])
@@ -79,7 +81,7 @@ export function PhotoMeasure({ onUse, onClose }: Props) {
           </div>
         </>
       ) : (
-        <CornerTool key={photo.url} photo={photo} onUse={(size) => onUse(size, file)} onClose={onClose} onOther={() => input.current?.click()} />
+        <CornerTool key={photo.url} photo={photo} referenceKey={referenceKey} onReference={setReferenceKey} onUse={(size) => onUse(size, file)} onClose={onClose} onOther={() => input.current?.click()} />
       )}
       <input
         ref={input}
@@ -110,8 +112,11 @@ const startAt = (photo: OpenedPhoto): Corner[] => {
 }
 const asQuad = (corners: Corner[]): Quad => corners as unknown as Quad
 
-function CornerTool({ photo, onUse, onClose, onOther }: {
+function CornerTool({ photo, referenceKey, onReference, onUse, onClose, onOther }: {
   photo: OpenedPhoto
+  /** What lies beside the piece. */
+  referenceKey: string
+  onReference: (key: string) => void
   onUse: (size: { width: string; height: string }) => void
   onClose: () => void
   onOther: () => void
@@ -119,7 +124,6 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
   const unit = useUnit()
   const [corners, setCorners] = useState(() => startAt(photo))
   const [active, setActive] = useState<number | null>(null)
-  const [referenceKey, setReferenceKey] = useState<string>(REFERENCES[0].key)
   const [zoom, setZoom] = useState(1)
   const [stage, size] = useElementSize<HTMLDivElement>()
   const [selected, setSelected] = useState<number | null>(null)
@@ -150,13 +154,16 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
     const box = stage.current!.getBoundingClientRect()
     return { x: (event.clientX - box.left) * perScreenPx, y: (event.clientY - box.top) * perScreenPx }
   }
-  const onKey = (index: number) => (event: KeyboardEvent) => {
+  const onKey = (index: number) => (event: KeyboardEvent<HTMLButtonElement>) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
     if (!step) return
     event.preventDefault()
     setSelected(null)
     const far = event.shiftKey ? 10 : 1
     move(index, corners[index].x + step[0] * far * perScreenPx, corners[index].y + step[1] * far * perScreenPx)
+    // Zoomed in, the corner can leave the part of the photo that shows, so follow it.
+    const handle = event.currentTarget
+    requestAnimationFrame(() => handle.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
   }
 
   // While a corner is dragged, its handle is placed first so it sits right on the corner, under the
@@ -183,7 +190,7 @@ function CornerTool({ photo, onUse, onClose, onOther }: {
         <div className="field">
           <label htmlFor="measure-reference">What is beside the piece?</label>
           <div className="control">
-            <select id="measure-reference" value={referenceKey} onChange={(e) => setReferenceKey(e.target.value)}>
+            <select id="measure-reference" value={referenceKey} onChange={(e) => onReference(e.target.value)}>
               {REFERENCES.map((r) => (
                 <option key={r.key} value={r.key}>
                   {r.label}

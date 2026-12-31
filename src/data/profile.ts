@@ -24,7 +24,7 @@ interface Saved {
 }
 
 export const PROFILE = 'scrapmatch.profile'
-const SIGNED_OUT = 'scrapmatch.signedOut'
+export const SIGNED_OUT = 'scrapmatch.signedOut'
 const UNLOCKED = 'scrapmatch.unlocked'
 
 export const NAME_MAX = 40

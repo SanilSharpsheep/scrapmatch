@@ -4,6 +4,7 @@ import { longestSide } from '../domain/layout'
 import { MATERIALS, materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
 import { formatSize, formatThickness } from '../domain/inches'
+import { focusSoon } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { EmptyArt } from './EmptyArt'
 import { RackStage } from '../stage/RackStage'
@@ -122,7 +123,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
           {shown.length === 0 ? (
             <div className="panel empty">
               <h2>Nothing matches that search</h2>
-              <button type="button" className="button" onClick={() => { setSearch(''); setMaterial(''); setStatus('') }}>
+              <button type="button" className="button" onClick={() => { setSearch(''); setMaterial(''); setStatus(''); focusSoon('inventory-search') }}>
                 Clear search
               </button>
             </div>

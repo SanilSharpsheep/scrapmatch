@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { planCombine, StoreProblem } from '../data/rules'
 import { describeProblems, describeTransfer, MAX_FILE_BYTES, MAX_PIECES, readList, TransferProblem, writeList } from '../data/transfer'
 import { describeMerge, type MergeReport, type TeamState } from '../domain/merge'
+import { focusSoon } from '../lib/hooks'
 import { Dialog } from './Dialog'
 import type { Stock, StockInput } from '../domain/types'
 
@@ -40,6 +41,10 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
   const [busy, setBusy] = useState(false)
 
   const [review, setReview] = useState<Review>()
+  const cancelReview = () => {
+    setReview(undefined)
+    focusSoon('combine-lists')
+  }
 
   const save = async () => {
     setBusy(true)
@@ -120,7 +125,7 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
         <button type="button" className="button" disabled={busy || (!list.stock.length && !list.removed.length)} onClick={() => void save()}>
           <Download size={18} aria-hidden="true" /> Save list to a file
         </button>
-        <button type="button" className="button" disabled={busy} onClick={() => input.current?.click()}>
+        <button type="button" id="combine-lists" className="button" disabled={busy} onClick={() => input.current?.click()}>
           <Upload size={18} aria-hidden="true" /> Combine with a file
         </button>
       </div>
@@ -138,7 +143,7 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
         }}
       />
       {review && (
-        <Dialog title="Review team changes" onClose={() => { if (!busy) setReview(undefined) }}>
+        <Dialog title="Review team changes" onClose={() => { if (!busy) cancelReview() }}>
           <p>Check these changes before applying them to this device. You can cancel to keep your list as it is.</p>
           <dl className="summary review-list">
             {categories.map((key) => review.report[key].length > 0 && (
@@ -150,7 +155,7 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
           </dl>
           {review.problems && <p className="notice notice-warning">{review.problems}</p>}
           <div className="dialog-actions">
-            <button type="button" className="button" disabled={busy} onClick={() => setReview(undefined)}>Cancel</button>
+            <button type="button" className="button" disabled={busy} onClick={cancelReview}>Cancel</button>
             <button type="button" className="button primary" disabled={busy} onClick={() => void apply(review)}>
               {busy ? 'Applying changes' : 'Apply changes'}
             </button>

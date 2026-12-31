@@ -1,4 +1,4 @@
-import { describeEdges, edgeWord, hasEdgeSpace } from './cutter'
+import { describeEdges, edgeCause, edgeWord, hasEdgeSpace } from './cutter'
 import { formatDifferent, formatLength, formatShortfall, formatSize, type Unit } from './inches'
 import { materialLabel } from './materials'
 import type { Match, PartRequest, Placement, Rejection } from './types'
@@ -42,9 +42,9 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
       return `Wrong thickness. This is ${has}. The part needs exactly ${needs}.`
     }
     case 'margin':
-      return edgeWord(request) === 'margin'
+      return edgeCause(request) === 'the margin'
         ? `A ${formatLength(request.marginUm, unit)} ${unit} margin on every side leaves no usable area on this piece.`
-        : `Keeping ${describeEdges(request, unit)} for the cutter and clamps leaves no usable area on this piece.`
+        : `Keeping ${describeEdges(request, unit)} for ${edgeCause(request)} leaves no usable area on this piece.`
     case 'quantity': {
       const p = rejection.closest
       const turned = p.orientation === 90 ? ', even with the parts turned' : ''

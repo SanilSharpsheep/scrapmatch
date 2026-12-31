@@ -1,4 +1,4 @@
-import { formatM2, formatMm, MAX_LENGTH_UM, MAX_PRICE_CENTS, parseDecimal, parseMm, parsePrice, withoutDollar, type Parsed } from './units'
+import { formatM2, formatMm, MAX_LENGTH_UM, MAX_PRICE_CENTS, parseDecimal, parseMm, parsePrice, withoutDollar, type Parsed } from './units.ts'
 
 /**
  * Inches, typed and shown. Everything is still stored in whole micrometers.

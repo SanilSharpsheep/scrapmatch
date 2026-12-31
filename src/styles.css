@@ -1511,7 +1511,8 @@ main {
   margin-bottom: 4px;
   font-weight: 600;
 }
-.zoom [aria-pressed='true'] {
+.zoom .button[aria-pressed='true'],
+.zoom .button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
@@ -2001,9 +2002,22 @@ main {
   .mode-bar,
   .foot,
   .notice,
-  .finder-form,
-  .finder-result > :not(.pick-slip) {
+  .finder-form {
     display: none !important;
+  }
+  /* The setup sheet stands alone. Without one, the reasons print instead of an empty page. */
+  .finder-result:has(.pick-slip) > :not(.pick-slip) {
+    display: none !important;
+  }
+  .finder-result :is(button, .compare, .mobile-switch, .scan-light) {
+    display: none !important;
+  }
+  .result-head {
+    background: none !important;
+    color: #000 !important;
+  }
+  .result-head * {
+    color: inherit !important;
   }
   .finder {
     display: block;
@@ -2114,8 +2128,20 @@ main {
   .slip-positions {
     font-family: var(--mono);
   }
+  /* An X and its Y stay on one line. A number alone on the next line is easy to misread at a machine. */
+  .slip-positions li {
+    white-space: nowrap;
+  }
   .slip-positions.many {
-    columns: 3 190px;
+    columns: 3 34ch;
     font-size: 13px;
+  }
+}
+/* Older browsers cannot tell whether there is a setup sheet, so they always print only that. */
+@supports not selector(:has(a)) {
+  @media print {
+    .finder-result > :not(.pick-slip) {
+      display: none !important;
+    }
   }
 }

@@ -258,9 +258,10 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
 - The name, team and PIN from the login page stay in this browser too (`localStorage`). The PIN is not stored as typed, but a short PIN is easy to guess, so treat it as a name tag and not a lock. One browser has one profile and one list.
 - There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
-- When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use is kept and the app says so. Two different pieces with the same ID are never merged. One has to be renamed.
+- When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use counts and the app says so. The later one is kept with it, so if the earlier one was a mistake and gets undone, the piece still stays used. Two different pieces with the same ID are never merged. One has to be renamed.
 - "Newest" depends on each device's clock being right.
 - Printed QR labels hold the piece's ID, size, material and location in the code itself. Anyone who scans one can read those details, so don't put private information in a location name. The details stay in the phone's browser and are not sent to a server. A printed label can't update, so print a new one if the piece changes.
+- Labels printed at a Wi-Fi address only work on that Wi-Fi, while ScrapMatch is running there. The app says so.
 - Clearing site data can remove your inventory. A saved list also works as a backup.
 - Photos are shrunk to 1200 pixels and redrawn, which drops the original file and its location data.
 - The sample lives in memory only. It has no connection to the database, so **Reset sample** cannot touch your records. Refreshing leaves the sample.
@@ -272,7 +273,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches together, like 1' 6".
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
 - It knows the width of your cutter and how far your clamps reach in, and nothing else about the machine. It does not know about clamp height, tool holders, tabs, cutting depth, bed size, or speeds and feeds.
-- After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
+- After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size with more area than the cut could leave. Undoing the cut removes that leftover, so the same material is not counted twice. If a teammate already used the leftover, the app says so and asks you to check the rack.
 - Measurements can be wrong. The app warns when a fit or a miss is within 2 mm, so you know to measure again.
 
 **Size check only. Verify the actual piece, material and usable area before fabrication.**

@@ -1,6 +1,6 @@
 import type { Driver } from 'driver.js'
 import { formatLength, formatSize, type Unit } from '../domain/inches'
-import { prefersReducedMotion } from './hooks'
+import { focusInView, prefersReducedMotion } from './hooks'
 
 let running: Driver | undefined
 /** Goes up when a tour starts or ends, so one that was still loading knows it is no longer wanted. */
@@ -100,6 +100,10 @@ export async function startTour(unit: Unit): Promise<boolean> {
     ],
     onDestroyed: () => {
       running = undefined
+      // The tour leaves focus nowhere. If nothing else took it, put it back on the button that started it.
+      window.setTimeout(() => {
+        if (document.activeElement === document.body) focusInView(document.getElementById('guided-tour'))
+      }, 0)
     },
   })
   running = tour

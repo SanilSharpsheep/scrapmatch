@@ -1,5 +1,5 @@
 import type { Stock } from '../domain/types'
-import { useIsNarrow } from '../lib/hooks'
+import { prefersReducedMotion, useIsNarrow } from '../lib/hooks'
 import { CutStage } from './CutStage'
 import { hasWebGL } from './webgl'
 import { stageLayout } from '../domain/stage'
@@ -29,12 +29,12 @@ export function RackStage({ stock, onPick, onList }: { stock: Stock[]; onPick: (
   return (
     <figure className="hero-stage">
       <div className="stage-canvas tall">
-        <CutStage stock={stock} playKey={0} still={false} onPick={onPick} />
+        <CutStage stock={stock} playKey={0} still={prefersReducedMotion()} onPick={onPick} />
       </div>
       <figcaption>
         <span>
           {pieces.length} available {pieces.length === 1 ? 'piece' : 'pieces'} to scale. Press one to edit it. List view works with a keyboard.
-          {hidden > 0 && ` ${hidden} more are in List view.`}
+          {hidden > 0 && ` ${hidden} more ${hidden === 1 ? 'is' : 'are'} in List view.`}
           {crowded && ' The labels are small on a phone with this many pieces. List view is easier to read.'}
         </span>
         {onList && (hidden > 0 || crowded) && (

@@ -36,11 +36,17 @@ export function focusInView(element: HTMLElement | null | undefined): void {
 
 /** After a failed submit, put the cursor on the first field that needs fixing. */
 export function focusFirstError(form: HTMLElement | null): void {
-  requestAnimationFrame(() => focusInView(form?.querySelector<HTMLElement>('[aria-invalid="true"]')))
+  requestAnimationFrame(() => {
+    const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    // The field may be in a section someone closed.
+    field?.closest('details')?.setAttribute('open', '')
+    focusInView(field)
+  })
 }
 
-/** Moves keyboard focus once the next screen is drawn, for when the button that was pressed goes away. */
-export const focusSoon = (id: string) => window.setTimeout(() => focusInView(document.getElementById(id)), 0)
+/** Moves keyboard focus once the next screen is drawn, for when the button that was pressed goes away. Takes the first ID that is there. */
+export const focusSoon = (...ids: string[]) =>
+  window.setTimeout(() => focusInView(ids.map((id) => document.getElementById(id)).find(Boolean)), 0)
 
 /** True on a phone-sized screen. */
 export function useIsNarrow(maxWidth = 600): boolean {

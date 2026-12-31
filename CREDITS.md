@@ -80,4 +80,6 @@ The login page (a name, team and optional PIN kept in the browser) and its tests
 | fast-check | 5 | MIT | Random-input tests (tests only) |
 | @axe-core/playwright | 4 | MPL-2.0 | Automated accessibility scans (tests only) |
 
+@react-three/fiber brings zustand, suspend-react, its-fine, react-use-measure and use-sync-external-store with it (all MIT). The full license texts are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also published with the app.
+
 The material pictures on the 3D rack (`src/assets/tex-*.jpg`) were generated with Canva's AI image tools. The 3D laser head was built in code by Claude. Details are in `src/assets/assets.md`. The 1.6 code was written by Claude (Anthropic), working from the direction of SanilSharpsheep and Harshit Ravlua.

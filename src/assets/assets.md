@@ -5,8 +5,8 @@ Made December 26, 2026 (Central time), during the event. All pictures are illust
 ## Licence sources
 
 - **Canva AI output:** [Canva AI Product Terms](https://www.canva.com/policies/ai-product-terms/), last updated November 30, 2026 (checked on a stored copy). As summarised there: you own your output unless it modifies Canva library content (no library content was used), you may use it for any lawful purpose at your own risk, you must not present it as human-made, and you must not remove its provenance information.
-- **Provenance:** cropping and compressing broke Canva's embedded Content Credentials (C2PA), so each web file carries an IPTC "AI-generated" XMP tag instead. The files exactly as exported, with credentials, are in `source/canva-originals/`.
-- **Code-built files:** written by Claude (Claude Code) for this project, so they are covered by the project's own licence.
+- **Provenance:** cropping and compressing broke Canva's embedded Content Credentials (C2PA), so each web file carries an IPTC "AI-generated" XMP tag instead. The files exactly as exported, with credentials, are kept outside this repository.
+- **Code-built files:** written by Claude (Claude Code) for this project.
 
 Only the five material swatches and the cutter head are used in the app.
 
@@ -19,7 +19,7 @@ Only the five material swatches and the cutter head are used in the app.
 | tex-hdpe.jpg | Canva AI image generation | Same |
 | tex-acrylic.jpg | Canva AI image generation | Same |
 | tex-polycarbonate.jpg | Canva AI image generation | Same |
-| cutter-head.glb | Python (trimesh) script written by Claude, `source/head.py`. Not a Meshy model | None. 6,874 triangles, flat PBR colours, no textures, no Draco |
+| cutter-head.glb | Python (trimesh) script written by Claude, kept outside this repository. Not a Meshy model | None. 6,874 triangles, flat PBR colours, no textures, no Draco |
 
 ## Prompts
 

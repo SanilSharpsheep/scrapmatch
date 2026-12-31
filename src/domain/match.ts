@@ -1,4 +1,4 @@
-import { clampReach, edgeSpace } from './cutter'
+import { clampReach, edgeSpace } from './cutter.ts'
 import type {
   MaterialKey,
   Match,

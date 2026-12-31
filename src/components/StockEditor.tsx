@@ -6,7 +6,7 @@ import { formatLength, formatSize, formatThickness, lengthText } from '../domain
 import { isMaterialKey, materialLabel, nextDisplayId } from '../domain/materials'
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, STOCK_ROUNDING, maybeMillimeters, sameLocation, validateStock, type Errors, type StockDraft } from '../domain/request'
 import type { Reuse, Stock, StockInput } from '../domain/types'
-import { focusFirstError, focusInView } from '../lib/hooks'
+import { focusFirstError, focusInView, focusSoon } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { Dialog } from './Dialog'
 import { MaterialField, TextField } from './Field'
@@ -211,12 +211,12 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
             {sizeFrom ? (
               <>
                 <p className="notice notice-warning">Estimated from a photo. Measure it with a ruler before anyone cuts it.</p>
-                <button type="button" className="button small" onClick={() => setSizeFrom(undefined)}>
+                <button type="button" className="button small" onClick={() => { setSizeFrom(undefined); focusSoon('stock-estimate') }}>
                   I checked it with a ruler
                 </button>
               </>
             ) : (
-              <button type="button" className="button small" onClick={() => setMeasuring(true)}>
+              <button type="button" id="stock-estimate" className="button small" onClick={() => setMeasuring(true)}>
                 <Ruler size={16} aria-hidden="true" /> No ruler? Estimate from a photo
               </button>
             )}
@@ -229,12 +229,12 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
             <div className="photo-row">
               {photo && <Photo blob={photo} alt="The piece being saved" className="photo-large" />}
               <div className="photo-buttons">
-                <button type="button" className="button" disabled={photoState.busy} onClick={() => fileInput.current?.click()}>
+                <button type="button" id="stock-photo" className="button" disabled={photoState.busy} onClick={() => fileInput.current?.click()}>
                   <Camera size={18} aria-hidden="true" />
                   {photoState.busy ? 'Preparing photo' : photo ? 'Change photo' : photoState.error ? 'Try another photo' : 'Choose photo'}
                 </button>
                 {photo && (
-                  <button type="button" className="button" onClick={() => { setPhoto(undefined); setPhotoState({}) }}>
+                  <button type="button" className="button" onClick={() => { setPhoto(undefined); setPhotoState({}); focusSoon('stock-photo') }}>
                     <Trash2 size={18} aria-hidden="true" /> Remove photo
                   </button>
                 )}
@@ -278,7 +278,7 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
                 No, it is in inches
               </button>
             </div>
-            <p className="quiet">Or fix the numbers above. The mm / in switch at the top of the page changes the unit you type in.</p>
+            <p className="quiet">Or fix the numbers above.</p>
           </div>
         )}
         <div className="dialog-actions">
@@ -303,6 +303,9 @@ export function StockEditor({ stock, leftoverOf, takenIds, locations, note, onSa
           setDraft((old) => ({ ...old, ...size }))
           setErrors((old) => ({ ...old, width: undefined, height: undefined }))
           setSizeFrom('photo')
+          // The question was about the old numbers.
+          setAsking(undefined)
+          focusSoon('stock-width')
           setMeasuring(false)
           if (!photo) void choosePhoto(file)
         }}

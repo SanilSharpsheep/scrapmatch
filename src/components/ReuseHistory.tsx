@@ -58,7 +58,7 @@ export function ReuseHistory({ history, stock, sample, onUndo, onLeftover }: Pro
               </div>
             </dl>
             <p className="quiet">
-              Estimated value is the approximate replacement value of the part area at {sample ? 'the sample price' : 'the price you typed'}. It does
+              Estimated value is the approximate replacement value of the part area at the price in the form when each piece was marked as used. It does
               not prove money was saved.
             </p>
           </section>
