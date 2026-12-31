@@ -77,10 +77,12 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   useEffect(() => {
     if (!refocus.current) return
     refocus.current = false
+    // Count from when the new answer is there. On a slow phone that is a while after the press.
+    lookedAt.current = Date.now()
     setFocusResult((n) => n + 1)
   }, [inventory])
   const look = async (stock: Stock, found: boolean) => {
-    if (Date.now() - lookedAt.current < (found ? FOUND_AGAIN_MS : LOOK_AGAIN_MS)) return
+    if (refocus.current || Date.now() - lookedAt.current < (found ? FOUND_AGAIN_MS : LOOK_AGAIN_MS)) return
     lookedAt.current = Date.now()
     stopPlayback()
     refocus.current = true

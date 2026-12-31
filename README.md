@@ -26,8 +26,9 @@ A link that ends in `#sample` opens the sample directly.
 
 - The answer says which piece would have fit, where it was looked for and when. **Found it** brings it back, which also undoes a wrong press.
 - A piece that was not found leaves the rack drawings, the counts, the labels and every suggestion. Inventory shows it as "Not found", and the Status filter lists them all.
-- Combining lists shares it. The newest look wins, but if a teammate had moved the piece or cut it, that explains the empty spot, so the mark does not count.
+- Combining lists shares it. The newest look at the shelf it is kept on wins, but if a teammate had moved the piece or cut it, that explains the empty spot, so the mark does not count.
 - Moving or editing the piece clears the mark. Scanning its label offers **Found it**.
+- A mark only says that someone looked and did not see it. It does not mean the piece was used, so nothing goes into History.
 
 ## New in 1.11
 
@@ -279,6 +280,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
 - When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use counts and the app says so. The later one is kept with it, leftovers included, so if the earlier one was a mistake and gets undone, the piece still stays used. Two different pieces with the same ID are never merged. One has to be renamed.
 - "Newest" depends on each device's clock being right.
+- With three or more people, lists can differ for a while in rare cases. They match once everyone has combined with everyone else.
 - Printed QR labels hold the piece's ID, size, material and location in the code itself. Anyone who scans one can read those details, so don't put private information in a location name. The details stay in the phone's browser and are not sent to a server. A printed label can't update, so print a new one if the piece changes.
 - Labels printed at a Wi-Fi address only work on that Wi-Fi, while ScrapMatch is running there. The app says so.
 - Clearing site data can remove your inventory. A saved list also works as a backup.
