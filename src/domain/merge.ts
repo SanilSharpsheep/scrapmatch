@@ -1,3 +1,4 @@
+import { isMissing, lastSeen, lookFor } from './look'
 import type { Reuse, Stock } from './types'
 
 /**
@@ -12,6 +13,7 @@ import type { Reuse, Stock } from './types'
  *     is kept inside it. Undoing the earlier one brings the later one forward.
  *  4. Deleted pieces and undone uses leave a small marker behind, so an old
  *     copy of the list cannot bring them back.
+ *  5. The newest look at the shelf it is kept on wins, apart from the details. Rule 2 comes first.
  */
 
 /** A marker for something deleted or undone. The ID is never reused. */
@@ -31,6 +33,10 @@ export interface MergeReport {
   updated: string[]
   nowUsed: string[]
   nowAvailable: string[]
+  /** Someone looked and it was not there. */
+  nowMissing: string[]
+  /** Was not found before, and is on the rack again. */
+  nowFound: string[]
   removed: string[]
   /** Different pieces with the same written ID. Someone has to rename one. */
   sameId: string[]
@@ -59,12 +65,9 @@ const newer = (a: Stock, b: Stock): Stock => {
 
 const byTime = (a: Reuse, b: Reuse): number => a.at - b.at || (a.id < b.id ? -1 : 1)
 
-/** The last time a person did something that says this piece exists. */
-const lastSeen = (s: Stock): number => Math.max(s.changedAt, s.restoredAt ?? 0)
-
 export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamState; report: MergeReport } {
   const report: MergeReport = {
-    added: [], updated: [], nowUsed: [], nowAvailable: [], removed: [], sameId: [], usedTwice: [], lostCut: [], leftoverUsed: [],
+    added: [], updated: [], nowUsed: [], nowAvailable: [], nowMissing: [], nowFound: [], removed: [], sameId: [], usedTwice: [], lostCut: [], leftoverUsed: [],
   }
   const removed = new Map<string, number>()
   const markRemoved = (id: string, at: number) => removed.set(id, Math.max(at, removed.get(id) ?? 0))
@@ -96,7 +99,8 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
     if (!own) all.set(s.id, s)
     else {
       const restoredAt = Math.max(own.restoredAt ?? 0, s.restoredAt ?? 0)
-      all.set(s.id, { ...newer(own, s), ...(restoredAt ? { restoredAt } : {}) })
+      const kept = { ...newer(own, s), ...(restoredAt ? { restoredAt } : {}) }
+      all.set(s.id, { ...kept, look: lookFor(kept, own.look, s.look) })
     }
   }
 
@@ -152,15 +156,20 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
     const status = useOf.has(chosen.id) ? 'used' : 'available'
     if (!own) {
       report.added.push(chosen.displayId)
+      if (isMissing({ ...chosen, status })) report.nowMissing.push(chosen.displayId)
       stock.push({ ...chosen, status, revision: 1 })
       continue
     }
     const edited =
-      details(own) !== details(chosen) || own.cutFrom !== chosen.cutFrom || own.changedAt !== chosen.changedAt || own.restoredAt !== chosen.restoredAt
+      details(own) !== details(chosen) || own.cutFrom !== chosen.cutFrom || own.changedAt !== chosen.changedAt || own.restoredAt !== chosen.restoredAt ||
+      JSON.stringify(own.look) !== JSON.stringify(chosen.look)
     // A photo cannot be compared, so a newer record with one counts as an update.
     const photoMayDiffer = own.changedAt !== chosen.changedAt && (own.photo ?? chosen.photo) !== undefined
     if (details(own) !== details(chosen) || photoMayDiffer) report.updated.push(chosen.displayId)
-    if (own.status !== status) (status === 'used' ? report.nowUsed : report.nowAvailable).push(chosen.displayId)
+    const missing = isMissing({ ...chosen, status })
+    if (missing && !isMissing(own)) report.nowMissing.push(chosen.displayId)
+    else if (own.status !== status) (status === 'used' ? report.nowUsed : report.nowAvailable).push(chosen.displayId)
+    else if (isMissing(own) && !missing) report.nowFound.push(chosen.displayId)
     // Revisions only protect open screens on this device, so they are not shared.
     const changed = edited || own.status !== status
     stock.push({ ...chosen, status, revision: changed ? own.revision + 1 : own.revision })
@@ -187,6 +196,8 @@ export function describeMerge(r: MergeReport): { text: string; needsAttention: b
     r.updated.length && `${r.updated.length} updated`,
     r.nowUsed.length && `${r.nowUsed.length} now used`,
     r.nowAvailable.length && `${r.nowAvailable.length} available again`,
+    r.nowMissing.length && `${r.nowMissing.length} not found`,
+    r.nowFound.length && `${r.nowFound.length} back on the rack`,
     r.removed.length && `${r.removed.length} removed`,
   ].filter(Boolean)
   const attention = [

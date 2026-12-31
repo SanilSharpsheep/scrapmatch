@@ -1,7 +1,7 @@
 import type { TeamState } from '../domain/merge'
 import { validateRequest, validateStock, type RequestDraft, type StockDraft } from '../domain/request'
 import { areaOf, checkPiece } from '../domain/match'
-import type { PartRequest, Reuse, Stock, StockInput, StockSnapshot } from '../domain/types'
+import type { Look, PartRequest, Reuse, Stock, StockInput, StockSnapshot } from '../domain/types'
 import { formatMm } from '../domain/units'
 import { estimateValueCents } from '../domain/value'
 import { makeThumbnail } from './photo'
@@ -68,6 +68,7 @@ export async function writeList(state: TeamState): Promise<string> {
       createdAt: s.createdAt,
       changedAt: s.changedAt,
       ...(s.restoredAt ? { restoredAt: s.restoredAt } : {}),
+      ...(s.look ? { look: s.look } : {}),
       ...stockDraft(s),
       ...(s.sizeFrom ? { sizeFrom: s.sizeFrom } : {}),
       ...(s.cutFrom ? { cutFrom: s.cutFrom } : {}),
@@ -97,6 +98,14 @@ const uid = (value: unknown): string | undefined =>
 /** A clock set in the future must not win every later change, so cap it at now. */
 const time = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.min(Math.floor(value), Date.now()) : undefined
+
+/** A damaged note about the shelf is left out. It says nothing about the piece itself. */
+function readLook(value: unknown): Look | undefined {
+  const raw = object(value)
+  const at = time(raw.at)
+  const bin = text(raw.bin)
+  return at === undefined || !bin || typeof raw.found !== 'boolean' ? undefined : { at, bin, found: raw.found }
+}
 
 const readDraft = (raw: Raw): StockDraft => ({
   displayId: text(raw.displayId),
@@ -168,6 +177,9 @@ export async function readList(
       throw new TransferProblem(`The cut for ${name} is damaged. Nothing was changed.`)
     }
     const restoredAt = time(raw.restoredAt)
+    // Compare the times as written. A clock running ahead makes both "now" here, and then the order is lost.
+    const lastChange = Math.max(Number(raw.changedAt) || 0, Number(raw.restoredAt) || 0)
+    const look = Number(object(raw.look).at) < lastChange ? undefined : readLook(raw.look)
     const piece: Stock = {
       ...input,
       id,
@@ -177,6 +189,7 @@ export async function readList(
       status: 'available',
       revision: 1,
       ...(restoredAt ? { restoredAt } : {}),
+      ...(look ? { look } : {}),
       ...(cutFrom ? { cutFrom } : {}),
     }
     stock.push(piece)
@@ -239,7 +252,8 @@ function readUse(raw: Raw, piece: Stock): Reuse | undefined {
   if (!id || !stockId || at === undefined || !snapshot.ok || !request.ok) return undefined
   // Compare against the snapshot at the time of the cut, since another
   // teammate may have changed the dimensions of the inventory entry later.
-  const match = checkPiece({ ...piece, ...snapshot.value, status: 'available' }, request.value)
+  // It was there to be cut, whatever anyone said about the shelf since.
+  const match = checkPiece({ ...piece, ...snapshot.value, status: 'available', look: undefined }, request.value)
   if (match.kind !== 'match' || raw.orientation !== match.orientation) return undefined
   const estimatedValueCents = estimateValueCents(request.value)
   return {

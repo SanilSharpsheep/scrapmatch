@@ -38,6 +38,9 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     await expect(page.getByRole('dialog')).toBeVisible()
     await scan(page, 'confirm dialog')
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Not there: AL-014' }).click()
+    await expect(page.getByTestId('not-there')).toBeVisible()
+    await scan(page, 'a piece that was not there')
 
     await page.getByRole('link', { name: 'Inventory' }).click()
     await expect(page.getByRole('button', { name: 'Add piece', exact: true })).toBeVisible()

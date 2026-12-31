@@ -12,6 +12,14 @@ export type MaterialKey =
   | 'birch-plywood'
   | 'hdpe'
 
+/** What someone saw at a shelf: the piece, or an empty spot. */
+export interface Look {
+  at: number
+  /** Where they looked. */
+  bin: string
+  found: boolean
+}
+
 export interface Stock {
   /** Internal UUID. Never shown. */
   id: string
@@ -32,6 +40,8 @@ export interface Stock {
   changedAt: number
   /** When a cut was last undone, which brings the piece back without changing its details. */
   restoredAt?: number
+  /** The last time someone said the piece was, or was not, in its place. See look.ts for when it counts. */
+  look?: Look
   /** Goes up by one on every change, so stale screens can be detected. */
   revision: number
   /** Set on a leftover: the reuse it was cut from. Undoing that reuse removes it. */
@@ -108,6 +118,8 @@ export interface Match {
 
 export type Rejection = { kind: 'rejection'; stock: Stock } & (
   | { reason: 'used' }
+  /** Someone looked for it and it was not there. */
+  | { reason: 'missing'; look: Look }
   | { reason: 'material'; needs: MaterialKey; has: MaterialKey }
   | { reason: 'thickness'; needsUm: number; hasUm: number }
   | { reason: 'margin'; usableWidthUm: number; usableHeightUm: number }

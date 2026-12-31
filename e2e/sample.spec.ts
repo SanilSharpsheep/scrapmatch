@@ -164,6 +164,8 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 740]]
       await expect(page.getByRole('button', { name: 'Play comparison' })).toBeInViewport({ ratio: 1 })
     }
     const check = async () => {
+      // The list slides in for a moment, and WebKit counts that as page width.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
       expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
       const clipped = await diagram(page).evaluate((svg) => {
         const frame = svg.getBoundingClientRect()

@@ -605,11 +605,48 @@ main {
 .result-head > .notice {
   padding: 8px 14px;
 }
+.not-there {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 0;
+  list-style: none;
+}
+.result-head > .not-there {
+  grid-column: 1 / -1;
+}
+.not-there li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
 .result-actions {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* Three buttons leave no room for the heading at these widths, or beside a long location. */
+@media (min-width: 1001px) and (max-width: 1340px), (min-width: 681px) and (max-width: 900px) {
+  .result-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .result-actions {
+    order: 1;
+    margin-top: 10px;
+  }
+}
+.result-head.long-bin {
+  grid-template-columns: minmax(0, 1fr);
+}
+.long-bin .result-actions {
+  order: 1;
+  margin-top: 10px;
+}
+.result-head > .not-there,
+.result-head > .result-note {
+  order: 2;
 }
 
 .sheet {
@@ -1296,6 +1333,10 @@ main {
 .tag-ok {
   color: var(--teal);
 }
+.tag-missing {
+  color: #5b3800;
+  background: var(--amber-wash);
+}
 .tag-used {
   color: var(--ink-soft);
   background: var(--canvas);
@@ -1932,7 +1973,7 @@ main {
   .stock-material {
     grid-row: 2;
   }
-  .is-used .stock-actions {
+  :is(.is-used, .is-missing) .stock-actions {
     grid-column: 2 / -1;
     grid-row: auto;
     justify-content: flex-start;

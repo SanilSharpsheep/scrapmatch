@@ -22,6 +22,7 @@ import { MemoryStore, PersonalStore, type Store } from './data/store'
 import type { Unit } from './domain/inches'
 import { isLabelHash, readLabelHash } from './domain/label'
 import { convertDraft, EMPTY_REQUEST, isBlank } from './domain/request'
+import { isMissing, isOnRack } from './domain/look'
 import type { Match, PartRequest, Reuse, Stock } from './domain/types'
 import { focusInView, focusSoon, useStoreState } from './lib/hooks'
 import { endTour, startTour } from './lib/tour'
@@ -217,6 +218,19 @@ export function App() {
       tell(error instanceof StoreProblem ? error.message : 'That could not be undone. Nothing was changed.', { problem: true })
     }
   }
+  const look = async (stock: Stock, found: boolean): Promise<boolean> => {
+    try {
+      await store.noteLook(stock, found)
+      setNotice(null)
+      return true
+    } catch (error) {
+      tell(error instanceof StoreProblem ? error.message : 'That could not be saved. Nothing was changed.', { problem: true })
+      return false
+    }
+  }
+  const putBack = async (stock: Stock) => {
+    if (await look(stock, true)) tell(`${stock.displayId} is back on the rack in ${stock.bin}.`)
+  }
   const addLeftover = (reuse: Reuse) => setDialog({ kind: 'edit', leftoverOf: reuse })
 
   const loading = state.status === 'loading'
@@ -351,6 +365,7 @@ export function App() {
             onSample={openSample}
             onTour={takeTour}
             onUse={(match, request) => setDialog({ kind: 'use', match, request })}
+            onLook={look}
           />
         )}
         {!gated && view !== 'find' && loading && <p className="quiet page">Opening your inventory</p>}
@@ -368,6 +383,7 @@ export function App() {
                 tell(error instanceof StoreProblem ? error.message : 'That piece could not be added.', { problem: true })
               }
             }}
+            onFound={(stock) => (signedIn ? void putBack(stock) : setAskedIn(true))}
           />
         )}
         {!gated && view === 'inventory' && !loading && (
@@ -379,12 +395,13 @@ export function App() {
             onAdd={() => !broken && setDialog({ kind: 'edit' })}
             onEdit={(stock) => setDialog({ kind: 'edit', stock })}
             onDelete={(stock) => setDialog({ kind: 'delete', stock })}
+            onFound={(stock) => void putBack(stock)}
             onSample={sample ? undefined : openSample}
             movePanel={
               !sample &&
               !broken && (
                 <>
-                {data.stock.length > 0 && <LabelsPanel stock={data.stock.filter((s) => s.status === 'available')} />}
+                {data.stock.length > 0 && <LabelsPanel stock={data.stock.filter(isOnRack)} />}
                 <ShareList
                   list={data}
                   onCombine={(theirs, reviewed) => store.combine(theirs, reviewed)}
@@ -432,7 +449,7 @@ export function App() {
             else await store.addStock(input, dialog.leftoverOf?.id)
             if (!another) setDialog(null)
             tell(
-              `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
+              `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${dialog.stock && isMissing(dialog.stock) ? ' It counts as on the rack again.' : ''}${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
             )
           }}
         />

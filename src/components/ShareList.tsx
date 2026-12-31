@@ -26,6 +26,8 @@ const changes = {
   updated: 'Update details',
   nowUsed: 'Mark used',
   nowAvailable: 'Restore to stock',
+  nowMissing: 'Set aside as not found',
+  nowFound: 'Put back on the rack',
   removed: 'Delete',
   lostCut: 'Remove leftovers from canceled cuts',
   leftoverUsed: 'Leftover already used, so check the rack',
@@ -96,7 +98,7 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
       if (read.team) {
         const { report } = planCombine(list, read.team)
         const pending = { before: list, incoming: read.team, report, problems: describeProblems(read) }
-        if (pending.problems || categories.some((key) => key !== 'added' && report[key].length)) {
+        if (pending.problems || categories.some((key) => key !== 'added' && report[key].some((id) => key !== 'nowMissing' || !report.added.includes(id)))) {
           setReview(pending)
         } else {
           await apply(pending)

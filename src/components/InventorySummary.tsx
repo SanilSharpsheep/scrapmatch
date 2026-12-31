@@ -1,13 +1,14 @@
 import { formatLargeArea } from '../domain/inches'
 import { formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
+import { isOnRack } from '../domain/look'
 import { areaOf } from '../domain/match'
 import type { Reuse, Stock } from '../domain/types'
 import { totalReuse } from '../domain/value'
 
 /** Three facts about the rack, added up from the records below. */
 export function InventorySummary({ stock, history, sample }: { stock: Stock[]; history: Reuse[]; sample: boolean }) {
-  const available = stock.filter((s) => s.status === 'available')
+  const available = stock.filter(isOnRack)
   const totals = totalReuse(history)
   const unit = useUnit()
   return (

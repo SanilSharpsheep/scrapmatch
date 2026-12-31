@@ -1,5 +1,6 @@
 import { describeEdges, edgeCause, edgeWord, hasEdgeSpace } from './cutter'
 import { formatDifferent, formatLength, formatShortfall, formatSize, type Unit } from './inches'
+import { lookDate } from './look'
 import { materialLabel } from './materials'
 import type { Match, PartRequest, Placement, Rejection } from './types'
 
@@ -35,6 +36,8 @@ export function explainRejection(rejection: Rejection, request: PartRequest, uni
   switch (rejection.reason) {
     case 'used':
       return 'Already marked as used.'
+    case 'missing':
+      return `Not in ${rejection.look.bin} when someone looked on ${lookDate(rejection.look)}.`
     case 'material':
       return `Wrong material. This is ${materialLabel(rejection.has)}. The part needs ${materialLabel(rejection.needs)}.`
     case 'thickness': {

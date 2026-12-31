@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { longestSide } from '../domain/layout'
+import { isMissing, isOnRack, lookDate } from '../domain/look'
 import { MATERIALS, materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
 import { formatSize, formatThickness } from '../domain/inches'
@@ -12,6 +13,10 @@ import { Rack } from './Rack'
 import { MiniShape } from './MiniShape'
 import { Photo } from './Photo'
 
+type Status = 'available' | 'missing' | 'used'
+const statusOf = (s: Stock): Status => (isMissing(s) ? 'missing' : s.status)
+const TAGS = { available: ['tag-ok', 'Available'], missing: ['tag-missing', 'Not found'], used: ['tag-used', 'Used'] } as const
+
 interface Props {
   stock: Stock[]
   savedNote: string
@@ -19,29 +24,32 @@ interface Props {
   onAdd: () => void
   onEdit: (stock: Stock) => void
   onDelete: (stock: Stock) => void
+  onFound: (stock: Stock) => void
   onSample?: () => void
   /** The panel for moving pieces. Left out for sample data. */
   movePanel?: React.ReactNode
 }
 
-export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, onSample, movePanel }: Props) {
+export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, onFound, onSample, movePanel }: Props) {
   const [search, setSearch] = useState('')
   const unit = useUnit()
   const [material, setMaterial] = useState('')
-  const [status, setStatus] = useState<'' | 'available' | 'used'>('')
+  const [status, setStatus] = useState<'' | Status>('')
   const [view, setView] = useState<'list' | 'rack' | '3d'>('list')
   const query = search.trim().toLowerCase()
   const sorted = [...stock].sort((a, b) => a.displayId.localeCompare(b.displayId, 'en', { numeric: true }))
   const shown = sorted.filter(
     (s) =>
       (!material || s.materialKey === material) &&
-      (!status || s.status === status) &&
+      (!status || statusOf(s) === status) &&
       (!query || s.displayId.toLowerCase().includes(query) || s.bin.toLowerCase().includes(query) || materialLabel(s.materialKey).toLowerCase().includes(query)),
   )
   const spanUm = longestSide(stock)
-  const available = stock.filter((s) => s.status === 'available').length
+  const available = stock.filter(isOnRack).length
+  const missing = stock.filter(isMissing).length
 
-  const usedShown = shown.filter((s) => s.status === 'used').length
+  const offRack = shown.filter((s) => !isOnRack(s))
+  const offRackWord = offRack.every((s) => s.status === 'used') ? 'used' : offRack.every(isMissing) ? 'missing' : 'used or missing'
 
   return (
     <div className="page">
@@ -96,16 +104,17 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
             <div className="field">
               <label htmlFor="inventory-status">Status</label>
               <div className="control">
-                <select id="inventory-status" value={status} onChange={(e) => setStatus(e.target.value as '' | 'available' | 'used')}>
+                <select id="inventory-status" value={status} onChange={(e) => setStatus(e.target.value as '' | Status)}>
                   <option value="">All pieces</option>
                   <option value="available">Available</option>
+                  <option value="missing">Not found</option>
                   <option value="used">Used</option>
                 </select>
               </div>
             </div>
             <p className="quiet filter-count" role="status">
               {shown.length === stock.length
-                ? `${stock.length} ${stock.length === 1 ? 'piece' : 'pieces'}, ${available} available`
+                ? `${stock.length} ${stock.length === 1 ? 'piece' : 'pieces'}, ${available} available${missing ? `, ${missing} not found` : ''}`
                 : `Showing ${shown.length} of ${stock.length}`}
             </p>
           </div>
@@ -146,16 +155,16 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                   if (s) onEdit(s)
                 }}
               />
-              {usedShown > 0 && (
+              {offRack.length > 0 && (
                 <p className="quiet">
-                  {usedShown === 1 ? '1 used piece is' : `${usedShown} used pieces are`} not on the rack. Switch to List to see {usedShown === 1 ? 'it' : 'them'}.
+                  {offRack.length === 1 ? `1 ${offRackWord} piece is` : `${offRack.length} ${offRackWord} pieces are`} not on the rack. Switch to List to see {offRack.length === 1 ? 'it' : 'them'}.
                 </p>
               )}
             </>
           ) : (
             <ul className="panel stock-list">
               {shown.map((s) => (
-                <li key={s.id} className={`stock-row ${s.status === 'used' ? 'is-used' : ''}`}>
+                <li key={s.id} className={`stock-row ${s.status === 'used' ? 'is-used' : isMissing(s) ? 'is-missing' : ''}`}>
                   {s.photo ? (
                     <Photo blob={s.photo} alt={`Photo of ${s.displayId}`} className="stock-photo" />
                   ) : (
@@ -164,6 +173,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                   <div className="stock-id">
                     <h2 className="mono">{s.displayId}</h2>
                     <p>{s.bin}</p>
+                    {isMissing(s) && <p className="unlock-warn">Not there on {lookDate(s.look!)}</p>}
                   </div>
                   <p className="stock-material">
                     {materialLabel(s.materialKey)}
@@ -174,7 +184,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                     <span className={s.sizeFrom ? 'unlock-warn' : 'quiet'}>{s.sizeFrom ? 'estimated from a photo' : 'width × height'}</span>
                   </p>
                   <p className="stock-status">
-                    <span className={`tag ${s.status === 'used' ? 'tag-used' : 'tag-ok'}`}>{s.status === 'used' ? 'Used' : 'Available'}</span>
+                    <span className={`tag ${TAGS[statusOf(s)][0]}`}>{TAGS[statusOf(s)][1]}</span>
                   </p>
                   <div className="stock-actions">
                     {s.status === 'used' ? (
@@ -183,6 +193,11 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                       </a>
                     ) : (
                       <>
+                        {isMissing(s) && (
+                          <button type="button" className="button small" aria-label={`Found it: ${s.displayId}`} onClick={() => onFound(s)}>
+                            Found it
+                          </button>
+                        )}
                         <button type="button" className="button icon" aria-label={`Edit ${s.displayId}`} title="Edit" onClick={() => onEdit(s)}>
                           <Pencil size={18} aria-hidden="true" />
                         </button>

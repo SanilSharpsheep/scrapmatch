@@ -1,8 +1,8 @@
-import { Check, Printer, RotateCw, X } from 'lucide-react'
+import { Check, Printer, RotateCw, SearchX, X } from 'lucide-react'
 import type { Ref } from 'react'
 import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
-import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../domain/match'
+import { areaOf, defaultOrientation, isNearMiss, isSquare, isTight, place, type MissingFit } from '../domain/match'
 import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
@@ -13,6 +13,7 @@ import { estimateValueCents } from '../domain/value'
 import { RotationSwitch } from './Field'
 import { CutOverlay } from '../stage/CutOverlay'
 import { FitDiagram } from './FitDiagram'
+import { NotThere } from './NotThere'
 import { RollingPercent } from './RollingNumber'
 
 export interface ViewState {
@@ -59,9 +60,14 @@ interface Props {
   /** Ask for fewer parts, so this piece can hold them all. */
   onQuantity: (quantity: number) => void
   onUse: () => void
+  /** Pieces that would fit, but were not in their place. */
+  missing: MissingFit[]
+  /** Someone looked, and this piece was not there. */
+  onNotThere: () => void
+  onFound: (stock: Stock) => void
 }
 
-export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, smallerFits, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, smallerFits, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse, missing, onNotThere, onFound }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -70,10 +76,11 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
   const canTurn = !isSquare(request)
   const previewing = match !== undefined && shown !== match.orientation
   const valueCents = estimateValueCents(request)
+  const missingSmaller = missing.some((m) => areaOf(m.stock) < areaOf(stock))
 
   return (
     <section className="result" aria-labelledby="result-title">
-      <header className={`result-head${match ? ' names-bin' : ''}`}>
+      <header className={`result-head${match ? ' names-bin' : ''}${stock.bin.length > 3 ? ' long-bin' : ''}`}>
         <h2 id="result-title" ref={headingRef} tabIndex={-1}>
           <Title subject={subject} rank={rank} request={request} />
         </h2>
@@ -81,6 +88,9 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
           <div className="result-actions">
             <button type="button" className="button primary" disabled={previewing} onClick={onUse}>
               <Check size={18} aria-hidden="true" /> Mark as used
+            </button>
+            <button type="button" className="button" aria-label={`Not there: ${stock.displayId}`} onClick={onNotThere}>
+              <SearchX size={18} aria-hidden="true" /> Not there
             </button>
             <button type="button" className="button" disabled={previewing} onClick={() => window.print()}>
               <Printer size={18} aria-hidden="true" /> Print setup sheet
@@ -104,13 +114,14 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
         {match && (
           <p className="quiet">
             {/* The offer above already compares the pieces, so it takes the place of this line. */}
-            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? (missing.length > 0 ? 'The only one left that fits.' : 'The only piece that fits.') : missingSmaller ? 'Smallest one left that fits.' : 'Smallest piece that fits.'}
             {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
             {nudges}
           </p>
         )}
         {!match && nudges && <p className="quiet">{nudges}</p>}
+        <NotThere missing={missing} onFound={onFound} />
         {thicknessNote && (
           <p className="notice notice-warning result-note" data-testid="thickness-note">
             {thicknessNote}

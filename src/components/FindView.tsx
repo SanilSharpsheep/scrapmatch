@@ -2,7 +2,8 @@ import { Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
 import { formatThickness, lengthText, type Unit } from '../domain/inches'
-import { areaOf, availableThicknesses, canDraw, CUTTER_ROOM_UM, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces, roomBeside, smallerIfTurned } from '../domain/match'
+import { areaOf, availableThicknesses, canDraw, CUTTER_ROOM_UM, defaultOrientation, findMatches, isNearMiss, missingFits, roomAcrossPieces, roomBeside, smallerIfTurned, type MissingFit } from '../domain/match'
+import { isOnRack } from '../domain/look'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import { readZero } from '../domain/setup'
 import type { Match, MatchResult, Orientation, PartRequest, SizeRejection, Stock } from '../domain/types'
@@ -14,6 +15,7 @@ import { HeroStage } from '../stage/HeroStage'
 import { ExampleFigure } from './ExampleFigure'
 import { Rack } from './Rack'
 import { MatchList } from './MatchList'
+import { NotThere } from './NotThere'
 import { PickSlip } from './PickSlip'
 import { RequestForm } from './RequestForm'
 import { ResultPanel, type ViewState } from './ResultPanel'
@@ -40,13 +42,20 @@ interface Props {
   onSample: () => void
   onTour: () => void
   onUse: (match: Match, request: PartRequest) => void
+  /** Say whether a piece was in its place. False when that could not be saved. */
+  onLook: (stock: Stock, found: boolean) => Promise<boolean>
 }
+
+/** The next piece's button lands where this one was, so a double press must not set that one aside too. */
+const LOOK_AGAIN_MS = 800
+/** Shorter for Found it, so a wrong press can be taken back quickly. */
+const FOUND_AGAIN_MS = 400
 
 /** How long the "doesn't fit" view holds before the part is shown turned. */
 const HOLD_MS = 1100
 const TURN_MS = 800
 
-export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onTour, onUse }: Props) {
+export function FindView({ finder, setFinder, inventory, sample, samplePrice, onAdd, onSample, onTour, onUse, onLook }: Props) {
   const { draft, submitted, attempted, selectedId } = finder
   const unit = useUnit()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -61,6 +70,29 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const checked = useMemo(() => validateRequest(draft), [draft])
   const request = submitted && checked.ok ? checked.value : undefined
   const result = useMemo(() => (request ? findMatches(inventory, request) : undefined), [inventory, request])
+
+  const lookedAt = useRef(0)
+  /** The button goes away with the answer, so focus moves on once the new answer is there. */
+  const refocus = useRef(false)
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    // Count from when the new answer is there. On a slow phone that is a while after the press.
+    lookedAt.current = Date.now()
+    setFocusResult((n) => n + 1)
+  }, [inventory])
+  const look = async (stock: Stock, found: boolean) => {
+    if (refocus.current || Date.now() - lookedAt.current < (found ? FOUND_AGAIN_MS : LOOK_AGAIN_MS)) return
+    lookedAt.current = Date.now()
+    stopPlayback()
+    refocus.current = true
+    if (!(await onLook(stock, found))) {
+      refocus.current = false
+      lookedAt.current = 0
+    }
+    // Back to the best answer, whether that is the piece that turned up or the next one.
+    else setFinder((old) => ({ ...old, selectedId: null }))
+  }
 
   const stopPlayback = () => {
     timers.current.forEach((t) => window.clearTimeout(t))
@@ -170,7 +202,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   )
 
   if (!submitted) {
-    const available = inventory.filter((s) => s.status === 'available').length
+    const available = inventory.filter(isOnRack).length
     return (
       <div className="finder finder-start">
         <section className="intro">
@@ -215,6 +247,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const lender = finder.borrowed && inventory.find((s) => s.id === finder.borrowed?.stockId && s.thicknessUm === request?.thicknessUm)
   const thicknessNote =
     lender && finder.borrowed && explainBorrowedThickness(lender.displayId, lender.thicknessUm, finder.borrowed.typedUm, unit)
+  const missing = result && request ? missingFits(result, request) : []
   const nearMiss = result?.rejections.find((r) => isNearMiss(r))
   const rank = result && subject?.kind === 'match' ? result.matches.indexOf(subject) : 0
   const turnFor = request && result?.matches[0] && subject?.kind === 'match' ? smallerIfTurned(inventory, request, result.matches[0]) : undefined
@@ -236,7 +269,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       </div>
       <div className="finder-result">
         <p className="visually-hidden" role="status">
-          {announce(result, request, unit)}
+          {announce(result, request, unit, missing.length > 0)}
+          {missing.length > 0 && ` ${missing[0].stock.displayId} would fit, but it was not in ${missing[0].stock.bin}.`}
           {thicknessNote && ` ${thicknessNote}`}
         </p>
         {!request || !result ? (
@@ -303,6 +337,9 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
                 setFocusResult((n) => n + 1)
               }}
               onUse={() => subject.kind === 'match' && onUse(subject, request)}
+              missing={missing}
+              onNotThere={() => void look(subject.stock, false)}
+              onFound={(stock) => void look(stock, true)}
             />
             {subject.kind === 'match' && <PickSlip match={subject} request={request} zero={readZero(draft.zero)} sample={sample} />}
           </>
@@ -313,13 +350,15 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             request={request}
             thicknessNote={thicknessNote}
             inventory={inventory}
+            missing={missing}
+            onFound={(stock) => void look(stock, true)}
             onThickness={borrowThickness}
             onAllowRotation={allowTurning}
             onAdd={onAdd}
             onSample={sample ? undefined : onSample}
           />
         )}
-        {request && result && inventory.some((s) => s.status === 'available') && (
+        {request && result && inventory.some(isOnRack) && (
           <section className="panel rack-panel" aria-label="Your rack">
             <h3>The rack, to scale</h3>
             <Rack
@@ -332,7 +371,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
             />
           </section>
         )}
-        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} onThickness={borrowThickness} />}
+        {request && result && <MatchList key={sample ? 'sample' : 'own'} result={result} request={request} selectedId={subject?.stock.id} onSelect={showFromList} onThickness={borrowThickness} onFound={(stock) => void look(stock, true)} />}
       </div>
     </div>
   )
@@ -347,19 +386,21 @@ function pickSubject(result: MatchResult, selectedId: string | null): Match | Si
   return miss ?? result.matches[0]
 }
 
-function announce(result: MatchResult | undefined, request: PartRequest | undefined, unit: Unit): string {
+function announce(result: MatchResult | undefined, request: PartRequest | undefined, unit: Unit, someMissing: boolean): string {
   if (!result || !request) return 'The form needs fixing before matches can be shown.'
   const [best] = result.matches
-  if (!best) return 'No piece fits this part.'
+  if (!best) return someMissing ? 'Nothing else fits this part.' : 'No piece fits this part.'
   return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request, unit)} It uses ${formatPercent(best.utilization)} of the piece.`
 }
 
-function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThickness, onAllowRotation, onAdd, onSample }: {
+function NoMatch({ headingRef, result, request, thicknessNote, inventory, missing, onFound, onThickness, onAllowRotation, onAdd, onSample }: {
   headingRef: React.Ref<HTMLHeadingElement>
   result: MatchResult
   request: PartRequest
   thicknessNote?: string
   inventory: Stock[]
+  missing: MissingFit[]
+  onFound: (stock: Stock) => void
   onThickness: (stock: Stock) => void
   onAllowRotation: () => void
   onAdd: () => void
@@ -367,7 +408,9 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
 }) {
   const n = result.unlockedByRotation
   const room = roomAcrossPieces(result)
-  const nothingLeft = inventory.length > 0 && inventory.every((s) => s.status === 'used')
+  const one = missing.length > 0 ? 'No other piece' : 'No single piece'
+  const nothingLeft = inventory.length > 0 && !inventory.some(isOnRack)
+  const allUsed = nothingLeft && inventory.every((s) => s.status === 'used')
   const unit = useUnit()
   const { quantity } = request
   const thicknesses = availableThicknesses(inventory, request.materialKey)
@@ -379,21 +422,21 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
   return (
     <section className="panel empty">
       <h2 ref={headingRef} tabIndex={-1}>
-        {inventory.length === 0 ? 'Your inventory is empty' : room > 0 ? `No single piece holds all ${quantity}` : 'No piece fits this part'}
+        {inventory.length === 0 ? 'Your inventory is empty' : room > 0 ? `${one} holds all ${quantity}` : missing.length > 0 ? 'Nothing else fits this part' : 'No piece fits this part'}
       </h2>
       <p>
         {inventory.length === 0
           ? 'Add an offcut to check it against this part, or see how matching works with sample data.'
           : nothingLeft
-            ? 'Every piece in this inventory is already marked as used.'
+            ? `Every piece in this inventory is already marked as used${allUsed ? '' : ' or not found'}.`
             : n > 0
               ? room > 0
-                ? `No piece holds all ${quantity} the way the part was entered, but turning it would help.`
-                : 'Nothing fits the way the part was entered, but turning it would help.'
+                ? `${missing.length > 0 ? 'No other piece' : 'No piece'} holds all ${quantity} the way the part was entered, but turning it would help.`
+                : `${missing.length > 0 ? 'Nothing else' : 'Nothing'} fits the way the part was entered, but turning it would help.`
               : room >= quantity
                 ? `Used together, the pieces below have room for ${room}. Choose Show on one to plan part of the job from it.`
                 : room > 0
-                  ? `Used together, the pieces below have room for ${room}. You would need new stock for ${quantity - room} more.`
+                  ? `Used together, the pieces below have room for ${room}. ${missing.length > 0 ? 'Unless a missing piece turns up, you' : 'You'} would need new stock for ${quantity - room} more.`
               : 'The reasons are listed below. Check the closest ones by hand, or add another piece.'}
       </p>
       {thicknessNote && (
@@ -401,6 +444,7 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
           {thicknessNote}
         </p>
       )}
+      <NotThere missing={missing} onFound={onFound} />
       {!nothingLeft && inventory.length > 0 && (!exact || others.length > 0) && (
         <div className="thickness-options" data-testid="thickness-options">
           {others.length === 0 ? (
