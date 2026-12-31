@@ -599,7 +599,8 @@ for (const width of [1440, 390]) {
     await expect(page.getByTestId('notice')).toContainText('4 pieces added')
     await page.locator('label', { hasText: 'Rack' }).click()
     await expect(page.locator('.rack-piece')).toHaveCount(4)
-    await page.waitForTimeout(500)
+    // The pieces slide into place, so measure once they have all arrived.
+    await page.waitForFunction(() => [...document.querySelectorAll('.rack-piece')].every((e) => e.getAnimations().every((a) => a.playState === 'finished')))
     const problems = await page.evaluate(() => {
       const box = (e: Element) => e.getBoundingClientRect()
       const hits = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
