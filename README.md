@@ -346,7 +346,7 @@ The two setup sheet tests that make a PDF only work in Chrome.
 
 ### Results for 1.12.1
 
-December 31, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 330 unit tests passed. All 135 browser journeys passed in development and against the built app. In WebKit 27.2 on Windows, 132 passed the first time. Two make a PDF, which WebKit cannot do there. One login journey opened a second tab before the form was saved. It passed 12 times out of 12 when repeated, and now waits longer. Not tested: real phones, Firefox, screen readers, printers, students.
+December 31, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 330 unit tests passed. All 135 browser journeys passed in development and against the built app. In WebKit 27.2 on Windows, 132 passed. Two make a PDF, which WebKit cannot do there. One label journey stopped at its first click because the browser stalled. Repeated 20 times, it passed every time. An earlier run failed in a login journey that typed before the app had moved the cursor to its message, so the text went nowhere. The journeys now wait for the cursor. Not tested: real phones, Firefox, screen readers, printers, students.
 
 ### Results for 1.12.0
 

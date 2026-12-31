@@ -61,6 +61,8 @@ test('a PIN is asked for after signing out, and forgetting it keeps the pieces',
   await signOut(page)
   await page.getByRole('button', { name: 'Not you, or forgot the PIN?' }).click()
   await page.getByRole('button', { name: 'Remove this profile' }).click()
+  // Focus moves to the new form's heading. Typing before that would go nowhere.
+  await expect(page.locator('#login-title')).toBeFocused()
   // The button that was pressed is gone, so focus lands on the new heading.
   await expect(page.locator('#login-title')).toBeFocused()
   await expect(page.getByText('1 piece is already saved in this browser.')).toBeVisible()
@@ -197,6 +199,8 @@ test('removing a profile clears the half-typed part, here and in other tabs, but
   await signOut(page)
   await page.getByRole('button', { name: 'Not you?' }).click()
   await page.getByRole('button', { name: 'Remove this profile' }).click()
+  // Focus moves to the new form's heading. Typing before that would go nowhere.
+  await expect(page.locator('#login-title')).toBeFocused()
   await setUp(page)
   await expect(part(page)).toHaveValue('')
   await expect(part(tab)).toHaveValue('')
