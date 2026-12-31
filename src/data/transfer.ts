@@ -178,8 +178,7 @@ export async function readList(
     }
     const restoredAt = time(raw.restoredAt)
     // Compare the times as written. A clock running ahead makes both "now" here, and then the order is lost.
-    const lastChange = Math.max(Number(raw.changedAt) || 0, Number(raw.restoredAt) || 0)
-    const look = Number(object(raw.look).at) < lastChange ? undefined : readLook(raw.look)
+    const look = Number(object(raw.look).at) < Number(raw.restoredAt) ? undefined : readLook(raw.look)
     const piece: Stock = {
       ...input,
       id,

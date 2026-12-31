@@ -80,7 +80,8 @@ describe('a piece that was not there', () => {
     const base = piece(100, 100, { bin: 'B2', changedAt: 50, look })
     expect(isMissing(base)).toBe(true)
     expect(isMissing({ ...base, bin: 'C1' })).toBe(false)
-    expect(isMissing({ ...base, changedAt: 101 })).toBe(false)
+    // Someone who fixes a typo has not seen the piece.
+    expect(isMissing({ ...base, changedAt: 101 })).toBe(true)
     expect(isMissing({ ...base, restoredAt: 101 })).toBe(false)
     expect(isMissing({ ...base, look: { ...look, found: true } })).toBe(false)
     expect([isMissing({ ...base, status: 'used' }), isOnRack({ ...base, status: 'used' })]).toEqual([false, false])
@@ -116,6 +117,41 @@ describe('a piece that was not there', () => {
     tick()
     await s.noteLook(get(s), true)
     expect(compareWithHere(input(), read(s).stock).missing).toBeUndefined()
+  })
+})
+
+describe('changing the details of a piece that was not there', () => {
+  it('fixing its size keeps the mark, moving it clears it', async () => {
+    const s = new MemoryStore('temporary')
+    await s.addStock(input())
+    await s.noteLook(get(s), false)
+    tick(86_400_000)
+    await s.updateStock(get(s).id, get(s).revision, input('AL-1', 240))
+    expect(isMissing(get(s))).toBe(true)
+    // The date is still the day someone looked, not the day of the fix.
+    expect(findMatches(read(s).stock, request()).rejections.map((r) => explainRejection(r, request()))).toEqual(['Not in B2 when someone looked on Dec 30.'])
+    await s.updateStock(get(s).id, get(s).revision, input('AL-1', 240, 'C4'))
+    expect(isMissing(get(s))).toBe(false)
+    await s.updateStock(get(s).id, get(s).revision, input('AL-1', 240))
+    expect(isMissing(get(s)), 'back on the first shelf').toBe(false)
+  })
+
+  it('is the same when a teammate fixes the size', async () => {
+    const { a, b } = await pair()
+    await a.noteLook(get(a), false)
+    tick()
+    await b.updateStock(get(b).id, get(b).revision, input('AL-1', 240))
+    await agree(a, b)
+    expect(get(a).widthUm).toBe(240_000)
+    expect(isMissing(get(a))).toBe(true)
+    // A fix made after a teammate found it does not lose that.
+    tick()
+    await a.noteLook(get(a), true)
+    tick()
+    await b.updateStock(get(b).id, get(b).revision, input('AL-1', 230))
+    await agree(a, b)
+    expect(get(a).widthUm).toBe(230_000)
+    expect(isMissing(get(a))).toBe(false)
   })
 })
 
@@ -206,7 +242,9 @@ describe('combining lists', () => {
     const { a, b } = await pair()
     vi.setSystemTime(Date.now() + 3_600_000)
     await a.noteLook(get(a), false)
-    await a.updateStock(get(a).id, get(a).revision, input('AL-1', 240))
+    // Moved away and back, so the mark is about the right shelf but too old.
+    await a.updateStock(get(a).id, get(a).revision, input('AL-1', 250, 'C4'))
+    await a.updateStock(get(a).id, get(a).revision, input('AL-1'))
     const file = await writeList(read(a))
     vi.setSystemTime(Date.now() - 3_600_000)
     await b.combine((await readList(file)).team!)

@@ -48,7 +48,7 @@ test('a double press sets only one piece aside', async ({ page }) => {
   await expect(page.getByTestId('not-there').getByRole('button')).toHaveCount(1)
 })
 
-test('it is remembered, shows in Inventory, and an edit clears it', async ({ page }) => {
+test('it is remembered, shows in Inventory, and moving it clears it', async ({ page }) => {
   await page.goto('/')
   await addPiece(page)
   await addPiece(page, { ...PLATE, width: '250', height: '150', location: 'C4' })
@@ -75,6 +75,12 @@ test('it is remembered, shows in Inventory, and an edit clears it', async ({ pag
   await expect(page.getByText('1 missing piece is not on the rack. Switch to List to see it.')).toBeVisible()
   await page.locator('label', { hasText: 'List' }).click()
 
+  // Fixing the size is not the same as finding it.
+  await row.getByRole('button', { name: 'Edit AL-001' }).click()
+  await page.getByRole('dialog').getByLabel('Width').fill('99')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByTestId('notice')).toContainText('It is still marked as not found.')
+  await expect(row).toContainText('Not found')
   await row.getByRole('button', { name: 'Edit AL-001' }).click()
   await page.getByRole('dialog').getByLabel('Location').fill('D1')
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()

@@ -22,12 +22,14 @@ A link that ends in `#sample` opens the sample directly.
 
 ## New in 1.12
 
+1.12.1: fixing the size or name of a missing piece no longer puts it back in the suggestions. Before, any edit did.
+
 **Not there.** Someone walks to the bin and the piece is gone. One press sets it aside and shows the next best piece.
 
 - The answer says which piece would have fit, where it was looked for and when. **Found it** brings it back, which also undoes a wrong press.
 - A piece that was not found leaves the rack drawings, the counts, the labels and every suggestion. Inventory shows it as "Not found", and the Status filter lists them all.
 - Combining lists shares it. The newest look at the shelf it is kept on wins, but if a teammate had moved the piece or cut it, that explains the empty spot, so the mark does not count.
-- Moving or editing the piece clears the mark. Scanning its label offers **Found it**.
+- Moving the piece clears the mark, because whoever moved it had it. Fixing its size or name does not. Scanning its label offers **Found it**.
 - A mark only says that someone looked and did not see it. It does not mean the piece was used, so nothing goes into History.
 
 ## New in 1.11
