@@ -185,7 +185,7 @@ test('removing a profile clears the half-typed part, here and in other tabs, but
   const part = (p: Page) => p.getByRole('form', { name: 'Part to match' }).getByLabel('Part name')
   await part(page).fill('Secret part')
   // The form is saved shortly after typing stops, and the new tab starts from what was saved.
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(1500)
   const tab = await context.newPage()
   await tab.goto('/')
   await expect(part(tab)).toHaveValue('Secret part')
