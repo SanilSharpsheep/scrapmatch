@@ -20,7 +20,7 @@ import { makeThumbnail } from './photo'
 
 const APP = 'scrapmatch'
 export const MAX_FILE_BYTES = 60 * 1024 * 1024
-export const MAX_PIECES = 2000
+export const MAX_PIECES = 10_000
 const MAX_MARKERS = 20_000
 
 export class TransferProblem extends Error {}
@@ -67,20 +67,24 @@ export async function writeList(state: TeamState): Promise<string> {
       uid: s.id,
       createdAt: s.createdAt,
       changedAt: s.changedAt,
+      ...(s.restoredAt ? { restoredAt: s.restoredAt } : {}),
       ...stockDraft(s),
       ...(s.sizeFrom ? { sizeFrom: s.sizeFrom } : {}),
       ...(s.cutFrom ? { cutFrom: s.cutFrom } : {}),
       ...(s.photo ? { photo: await toDataUrl(s.photo) } : {}),
     })
   }
-  const uses = state.history.map((r) => ({
+  const writeUse = (r: Reuse): object => ({
     uid: r.id,
     piece: r.stockId,
     at: r.at,
     orientation: r.orientation,
     stock: stockDraft(r.stock),
     part: requestDraft(r.request),
-  }))
+    // In a place of its own, because one piece can only have one use that counts.
+    ...(r.also?.length ? { also: r.also.map(writeUse) } : {}),
+  })
+  const uses = state.history.map(writeUse)
   return JSON.stringify({ app: APP, version: 2, units: 'mm', pieces, uses, removed: state.removed }, null, 1)
 }
 
@@ -163,6 +167,7 @@ export async function readList(
     if (raw.cutFrom !== undefined && !cutFrom) {
       throw new TransferProblem(`The cut for ${name} is damaged. Nothing was changed.`)
     }
+    const restoredAt = time(raw.restoredAt)
     const piece: Stock = {
       ...input,
       id,
@@ -171,6 +176,7 @@ export async function readList(
       // Whether it is used is worked out from the uses when lists are combined.
       status: 'available',
       revision: 1,
+      ...(restoredAt ? { restoredAt } : {}),
       ...(cutFrom ? { cutFrom } : {}),
     }
     stock.push(piece)
@@ -186,12 +192,15 @@ export async function readList(
     const raw = object(entry)
     const piece = byId.get(text(raw.piece))
     if (!piece) continue
-    const use = readUse(raw, piece)
-    if (!use || uses.has(use.id) || byId.has(use.id) || usedStock.has(piece.id)) {
-      throw new TransferProblem(`Check the cut record for ${piece.displayId} and export again. Nothing was changed.`)
+    const read = [raw, ...array(raw.also).map(object)].map((r) => readUse({ ...r, piece: piece.id }, piece))
+    for (const use of read) {
+      if (!use || uses.has(use.id) || byId.has(use.id) || usedStock.has(piece.id)) {
+        throw new TransferProblem(`Check the cut record for ${piece.displayId} and export again. Nothing was changed.`)
+      }
+      uses.add(use.id)
     }
-    history.push(use)
-    uses.add(use.id)
+    const [use, ...also] = read as Reuse[]
+    history.push(also.length ? { ...use, also } : use)
     usedStock.add(piece.id)
   }
   for (const piece of stock) {

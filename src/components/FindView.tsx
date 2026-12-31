@@ -1,7 +1,7 @@
 import { Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeShortfall, explainBorrowedThickness, explainMatch } from '../domain/explain'
-import { formatLength, lengthText, type Unit } from '../domain/inches'
+import { formatThickness, lengthText, type Unit } from '../domain/inches'
 import { areaOf, availableThicknesses, canDraw, CUTTER_ROOM_UM, defaultOrientation, findMatches, isNearMiss, roomAcrossPieces, roomBeside, smallerIfTurned } from '../domain/match'
 import { PART_ROUNDING, validateRequest, type RequestDraft } from '../domain/request'
 import { readZero } from '../domain/setup'
@@ -52,6 +52,8 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   const heading = useRef<HTMLHeadingElement>(null)
   const [focusResult, setFocusResult] = useState(sample ? 1 : 0)
   const [view, setView] = useState<ViewState | null>(null)
+  /** Which answer the preview belongs to, so it never carries over to another one. */
+  const [viewedFor, setViewedFor] = useState('')
   const timers = useRef<number[]>([])
 
   // Everything below is worked out fresh from the form and the inventory.
@@ -204,6 +206,11 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
   }
 
   const subject = result && pickSubject(result, selectedId)
+  const answer = subject ? `${subject.stock.id}:${defaultOrientation(subject)}` : ''
+  if (answer !== viewedFor) {
+    setViewedFor(answer)
+    if (view && !view.playing) setView(null)
+  }
   // Left out if that piece was deleted or its thickness was edited since.
   const lender = finder.borrowed && inventory.find((s) => s.id === finder.borrowed?.stockId && s.thicknessUm === request?.thicknessUm)
   const thicknessNote =
@@ -248,6 +255,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
               fitIds={result.matches.map((m) => m.stock.id)}
               subject={subject}
               rank={rank}
+              smallerFits={rank > 0 && areaOf(result.matches[0].stock) < areaOf(subject.stock)}
               total={result.matches.length}
               keeps={keeps}
               turnFor={turnFor}
@@ -379,7 +387,9 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
           : nothingLeft
             ? 'Every piece in this inventory is already marked as used.'
             : n > 0
-              ? 'Nothing fits the way the part was entered, but turning it would help.'
+              ? room > 0
+                ? `No piece holds all ${quantity} the way the part was entered, but turning it would help.`
+                : 'Nothing fits the way the part was entered, but turning it would help.'
               : room >= quantity
                 ? `Used together, the pieces below have room for ${room}. Choose Show on one to plan part of the job from it.`
                 : room > 0
@@ -400,7 +410,7 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
               <p>
                 {exact
                   ? `Other thicknesses of ${materialLabel(request.materialKey)} you have:`
-                  : `No available ${materialLabel(request.materialKey)} piece is ${formatLength(request.thicknessUm, unit)} ${unit} thick. Thicknesses you have:`}
+                  : `No available ${materialLabel(request.materialKey)} piece is ${formatThickness(request.thicknessUm, unit)} thick. Thicknesses you have:`}
               </p>
               <ul className="chip-row">
                 {others.map((t) => (
@@ -408,10 +418,10 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, onThic
                     <button
                       type="button"
                       className="button small"
-                      aria-label={`${formatLength(t.thicknessUm, unit)} ${unit}, ${t.fits === 0 ? 'none fit' : plural(t.fits, 'piece fits', 'pieces fit')}. Search again at this thickness`}
+                      aria-label={`${formatThickness(t.thicknessUm, unit)}, ${t.fits === 0 ? 'none fit' : plural(t.fits, 'piece fits', 'pieces fit')}. Search again at this thickness`}
                       onClick={() => onThickness(t.example)}
                     >
-                      {formatLength(t.thicknessUm, unit)} {unit} <span className="quiet">({t.fits === 0 ? 'none fit' : plural(t.fits, 'fits', 'fit')})</span>
+                      {formatThickness(t.thicknessUm, unit)}: <span className="quiet">{t.fits === 0 ? 'none fit' : plural(t.fits, 'fits', 'fit')}</span>
                     </button>
                   </li>
                 ))}

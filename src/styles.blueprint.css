@@ -263,10 +263,8 @@ main.on-blueprint h1 em {
 .rack-panel .rack-piece::after {
   content: '';
   position: absolute;
-  inset: 0;
   background: #fff;
   opacity: 0;
-  pointer-events: none;
   animation: checked 0.4s ease-out calc(var(--turn, 0) * 90ms + 250ms) 1;
 }
 @keyframes checked {
@@ -462,6 +460,24 @@ main.on-blueprint h1 em {
   main.on-blueprint h1 em {
     outline: 2px solid CanvasText;
   }
+  /* What is on, where you are, and the sizes in the drawing. */
+  .switch input:checked + .switch-track::after {
+    background: Highlight;
+  }
+  .top nav a:not([aria-current]) {
+    border-color: Canvas;
+  }
+  .d-dimension path {
+    stroke: CanvasText;
+  }
+  .d-dimension .d-arrow {
+    fill: CanvasText;
+  }
+  .zoom .button[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* The same dark color under the drawing, so text stays readable if the drawing cannot load. */
@@ -482,4 +498,13 @@ body:has(> #root > .blueprint) {
     font-size: 15px;
     line-height: 1.4;
   }
+}
+
+/* A focus ring has to stand out from what is right around it. */
+.result-head .notice .button:focus-visible,
+.control:focus-within {
+  outline-color: var(--teal);
+}
+.stage-overlay .button:focus-visible {
+  outline-color: #fff;
 }

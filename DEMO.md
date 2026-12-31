@@ -38,7 +38,7 @@ For your own version, you still need to film the rack, the paper template and yo
 
 - Browser window at 1440 × 900, zoom 100%, bookmarks bar hidden, notifications off.
 - Open the address ending in `#sample` so each take starts the same. Press **Reset sample** between takes.
-- After switching on rotation, stay still for 3 seconds. The "doesn't fit" view holds for 1.5 seconds before the turn.
+- After switching on rotation, stay still for 3 seconds. The "doesn't fit" view holds for about 1 second before the turn.
 - Move the pointer slowly and let it rest before each click.
 - For a clean still, use the As entered and Turned 90° buttons instead of the animation.
 - Film the phone screen straight on, or record it and add it later.

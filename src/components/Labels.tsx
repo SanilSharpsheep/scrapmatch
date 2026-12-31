@@ -1,10 +1,10 @@
 import { Printer } from 'lucide-react'
 import qrcode from 'qrcode-generator'
 import { useEffect, useMemo, useState } from 'react'
-import { labelHash, onlyThisComputer } from '../domain/label'
+import { labelHash, onlyThisComputer, onlyThisWifi } from '../domain/label'
 import { materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatSize, formatThickness } from '../domain/inches'
 import { useUnit } from '../lib/unit'
 
 /** Prints one label per piece, two across on Letter or A4 paper. */
@@ -14,6 +14,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
   const base = window.location.href.split('#')[0]
   const sorted = [...stock].sort((a, b) => a.displayId.localeCompare(b.displayId, 'en', { numeric: true }))
   const local = onlyThisComputer(window.location.hostname)
+  const wifi = onlyThisWifi(window.location.hostname)
 
   // The labels are only drawn while printing, so a big inventory stays fast.
   // Some phone browsers never say that printing ended, so the button keeps working either way.
@@ -30,14 +31,20 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
       <div>
         <h2 id="labels-title">Labels for the rack</h2>
         <p className="quiet">
-          Each label shows the ID, size and location. Scanning its QR code shows the same details on any phone, with no
+          Each label shows the ID, size and location. Scanning its QR code shows the same details on {wifi ? 'a' : 'any'} phone, with no
           account. Print a new label if you change a piece. Labels print in {unit === 'in' ? 'inches' : 'millimeters'}, like the
           rest of the screen.
         </p>
         {local && (
           <p className="labels-local">
-            You are using ScrapMatch on this computer only, so phones can't open these codes yet. Print labels from the
-            online version.
+            You are using ScrapMatch on this computer only, so phones can't open these codes. Save this list to a file,
+            combine it in the online version, and print the labels there.
+          </p>
+        )}
+        {wifi && (
+          <p className="labels-local">
+            These codes only work on this Wi-Fi, while ScrapMatch is running on the computer that started it. For labels that keep
+            working, save this list to a file, combine it in the online version, and print them there.
           </p>
         )}
       </div>
@@ -53,7 +60,7 @@ export function LabelsPanel({ stock }: { stock: Stock[] }) {
                 <p className={`label-id ${s.displayId.length > 9 ? 'label-id-long' : ''}`}>{s.displayId}</p>
                 <p className="label-size">{s.sizeFrom && 'About '}{formatSize(s.widthUm, s.heightUm, unit)} {unit}</p>
                 <p>{materialLabel(s.materialKey)}</p>
-                <p>{formatLength(s.thicknessUm, unit)} {unit} thick</p>
+                <p>{formatThickness(s.thicknessUm, unit)} thick</p>
                 <p>{s.bin}</p>
               </div>
             </div>

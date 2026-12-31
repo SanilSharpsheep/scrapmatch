@@ -1,11 +1,9 @@
 import { useId } from 'react'
 import { edgeKey, edgeSpace, edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { layoutDrawing, type Box, type DrawingLayout, type PartBox } from '../domain/layout'
-import { describePlacement } from '../domain/explain'
-import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Orientation, PartRequest, Placement, Stock } from '../domain/types'
-import { formatLength, formatShortfall, formatSize } from '../domain/inches'
+import { formatLength, formatShortfall } from '../domain/inches'
 import { useElementSize } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { materialPatternId } from '../lib/materialTone'
@@ -63,8 +61,6 @@ function Drawing({
   const unit = useUnit()
   const url = (name: string) => `url(#${id}${name})`
   const grid = layout.gridMm * layout.scale
-  const current = layout.parts[shown]?.placement
-  const stockSize = formatSize(stock.widthUm, stock.heightUm, unit)
 
   return (
     <svg
@@ -73,14 +69,11 @@ function Drawing({
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-labelledby={`${id}title ${id}desc`}
+      aria-labelledby={`${id}title`}
       data-testid="fit-diagram"
       data-shown={shown}
     >
       <title id={`${id}title`}>{`${request.partName} on ${stock.displayId}`}</title>
-      <desc id={`${id}desc`}>
-        {`${stock.displayId} in ${stock.bin}, ${materialLabel(stock.materialKey)}, ${stockSize} ${unit}. ${current ? describePlacement(current, request, unit) : ''}`}
-      </desc>
       <defs>
         <pattern id={`${id}grid`} width={grid} height={grid} patternUnits="userSpaceOnUse" x={layout.stock.x} y={layout.stock.y}>
           <path d={`M ${grid} 0 H 0 V ${grid}`} className="d-grid" />
@@ -202,7 +195,8 @@ function PartLayer({
         cells[0].w > 24 &&
         cells[0].h > 20 &&
         cells.map((cell, i) => (
-          <text key={i} x={cell.x + cell.w / 2} y={cell.y + cell.h / 2 + 5} className="d-name d-name-part">
+          // Three digits need smaller type to stay inside their part.
+          <text key={i} x={cell.x + cell.w / 2} y={cell.y + cell.h / 2 + 5} className="d-name d-name-part" style={{ fontSize: Math.min(15, (cell.w - 4) / (String(cells.length).length * 0.625)) }}>
             {i + 1}
           </text>
         ))}

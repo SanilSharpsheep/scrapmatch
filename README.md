@@ -46,6 +46,16 @@ A link that ends in `#sample` opens the sample directly.
 - On a laptop, the word that swings in on the first page no longer covers the unit switch and **Add piece** for a moment.
 - The code no longer uses a pattern that browsers before iOS 16.4 cannot read. It has not been tried on a phone that old.
 
+1.11.3 fixes about 50 small bugs. The owner found the thickness one. Claude agents found the rest by going through long sequences, printing, keyboard use and the wording. It was not a test with students.
+
+- In inches, thicknesses can be told apart. Sheets saved as 4.76 and 4.763 mm used to read "3/16 in" twice. Rounded inches now show the millimeters too. A part typed as 0.188 in is told that a 3/16 in sheet may be the same one. For that, the "may be the same sheet" note now covers a difference of up to 0.013 mm. It was 0.01 mm. The piece is still refused.
+- When two people cut the same piece, the later cut and its leftovers are kept behind the earlier one. If the earlier one was a mistake and is undone, the piece stays used. Before, it came back as available.
+- Undoing a cut no longer puts an old size and shelf back over newer ones. Renamed and swapped IDs go through when lists are combined.
+- A scanned label is always about this device's own list, even if the sample was open.
+- Printing an answer that is not a match no longer gives a blank page. On the setup sheet, an X and its Y stay on one line.
+- "Another photo" keeps the paper size that was chosen.
+- Better keyboard focus, high contrast and reduced motion. The license texts are published with the app.
+
 ## What changed in 1.10
 
 From a teammate's review of the app on an emulated phone screen and of the code. It was not a test with students.
@@ -258,9 +268,10 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Your inventory, photos and history stay in this browser on this device, in a built-in database called IndexedDB. Nothing is uploaded.
 - The name, team and PIN from the login page stay in this browser too (`localStorage`). The PIN is not stored as typed, but a short PIN is easy to guess, so treat it as a name tag and not a lock. One browser has one profile and one list.
 - There is no live team list. To share, open **Inventory** and choose **Save list to a file**. Send it to a teammate, who chooses **Combine with a file** and sends theirs back. The file holds everything in the list, photos and history included, so share it only with people you trust.
-- When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use is kept and the app says so. Two different pieces with the same ID are never merged. One has to be renamed.
+- When lists are combined, the newest details win, a piece that anyone used stays used, and if two people used the same piece the earlier use counts and the app says so. The later one is kept with it, leftovers included, so if the earlier one was a mistake and gets undone, the piece still stays used. Two different pieces with the same ID are never merged. One has to be renamed.
 - "Newest" depends on each device's clock being right.
 - Printed QR labels hold the piece's ID, size, material and location in the code itself. Anyone who scans one can read those details, so don't put private information in a location name. The details stay in the phone's browser and are not sent to a server. A printed label can't update, so print a new one if the piece changes.
+- Labels printed at a Wi-Fi address only work on that Wi-Fi, while ScrapMatch is running there. The app says so.
 - Clearing site data can remove your inventory. A saved list also works as a backup.
 - Photos are shrunk to 1200 pixels and redrawn, which drops the original file and its location data.
 - The sample lives in memory only. It has no connection to the database, so **Reset sample** cannot touch your records. Refreshing leaves the sample.
@@ -272,7 +283,7 @@ One inch is exactly 25,400 micrometers, but 1/16 inch is 1587.5, which is not a 
 - Lengths are in millimeters or inches, one at a time for the whole screen. No feet and inches together, like 1' 6".
 - A ruler is still best. The photo tool only estimates a size, and those pieces stay marked until someone measures them.
 - It knows the width of your cutter and how far your clamps reach in, and nothing else about the machine. It does not know about clamp height, tool holders, tabs, cutting depth, bed size, or speeds and feeds.
-- After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size that could not be left. Undoing the cut removes that leftover, so the same material is never counted twice.
+- After a cut, you measure what is left and choose **Add what is left**. The app fills in the material, thickness and location, and refuses a size with more area than the cut could leave. Undoing the cut removes that leftover, so the same material is not counted twice. If a teammate already used the leftover, the app says so and asks you to check the rack.
 - Measurements can be wrong. The app warns when a fit or a miss is within 2 mm, so you know to measure again.
 
 **Size check only. Verify the actual piece, material and usable area before fabrication.**
@@ -319,6 +330,10 @@ npx playwright test --config playwright.safari.config.ts
 ```
 
 The two setup sheet tests that make a PDF only work in Chrome.
+
+### Results for 1.11.3
+
+December 30, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 311 unit tests passed. All 127 browser journeys passed against the built app. In development 125 passed the first time. The other 2 measured the rack while its pieces were still sliding in, and passed after the test was changed to wait. In WebKit 27.2 on Windows, 124 passed. Two make a PDF, which WebKit cannot do there. One tour journey stopped on a "ResizeObserver loop" browser message, and then passed 5 times out of 5 when run again. Not tested: real phones, Firefox, screen readers, printers.
 
 ### Results for 1.11.2
 

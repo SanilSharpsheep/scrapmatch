@@ -22,6 +22,7 @@ function include(path, type) {
 }
 include('index.html', 'text/html; charset=utf-8')
 include('favicon.svg', 'image/svg+xml')
+include('THIRD-PARTY-NOTICES.txt', 'text/plain; charset=utf-8')
 const TYPES = {
   css: 'text/css',
   js: 'text/javascript',
@@ -59,7 +60,8 @@ server.once('error', (error) => {
 server.listen(5173, 'localhost', () => {
   const url = 'http://localhost:5173/'
   console.log('ScrapMatch is ready at ' + url + '  Keep this window open. Press Ctrl+C to stop.')
-  if (process.platform === 'win32' && process.argv.includes('--open')) {
-    spawn('explorer.exe', [url], { windowsHide: true }).on('error', () => console.log('Open ' + url + ' in your browser.'))
+  if (process.argv.includes('--open')) {
+    const opener = { win32: 'explorer.exe', darwin: 'open' }[process.platform] ?? 'xdg-open'
+    spawn(opener, [url], { windowsHide: true }).on('error', () => console.log('Open ' + url + ' in your browser.'))
   }
 })

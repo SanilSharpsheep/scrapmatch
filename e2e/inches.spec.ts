@@ -255,3 +255,22 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 740]]
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0)
   })
 }
+
+test('thickness suggestions in inches can be told apart, and 0.188 finds the 3/16 sheet', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page, { ...PLATE, thickness: '4.76' })
+  await addPiece(page, { ...PLATE, thickness: '4.763' })
+  await addPiece(page, { ...PLATE, thickness: '4.8' })
+  await page.getByRole('radio', { name: 'in, inches' }).check()
+  await fillPart(page, { name: 'Bracket', material: 'Aluminum 6061-T6', thickness: '1/2', width: '3', height: '3', margin: '0' })
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  const options = page.getByTestId('thickness-options').getByRole('button')
+  await expect(options).toHaveText(['3/16 in (4.76 mm): 1 fits', '3/16 in: 1 fits', '0.189 in (4.8 mm): 1 fits'])
+
+  // Drawings often write 3/16 as 0.188. It is still refused, but the app says it may be the same sheet.
+  await page.locator('#part-thickness').fill('0.188')
+  await expect(page.getByText('Almost the same, so it may be the same sheet.')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Use thickness of AL-002' }).click()
+  await expect(page.locator('#part-thickness')).toHaveValue('3/16')
+  await expect(page.locator('#result-title')).toHaveText('Check Rack B / Bin 2 first')
+})

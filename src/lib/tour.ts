@@ -100,6 +100,11 @@ export async function startTour(unit: Unit): Promise<boolean> {
     ],
     onDestroyed: () => {
       running = undefined
+      // The tour leaves focus nowhere. If nothing else took it, put it back on the button that started it.
+      window.setTimeout(() => {
+        // Without scrolling, because the last step points at buttons further down.
+        if (document.activeElement === document.body) document.getElementById('guided-tour')?.focus({ preventScroll: true })
+      }, 0)
     },
   })
   running = tour

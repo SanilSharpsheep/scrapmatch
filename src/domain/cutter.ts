@@ -1,4 +1,4 @@
-import { formatLength, formatSize, type Unit } from './inches'
+import { formatLength, formatSize, type Unit } from './inches.ts'
 import type { ClampSides, PartRequest } from './types'
 
 /**
@@ -42,6 +42,15 @@ const isPlain = (request: Space): boolean => !request.cutterUm && !request.clamp
 
 /** The word for the space at the edges: just a margin, or one that a cutter or clamps had a say in. */
 export const edgeWord = (request: Space): string => (isPlain(request) ? 'margin' : 'edge space')
+
+/** What decided the edge space, so a person knows which box to change. */
+export function edgeCause(request: Space, left: { usableWidthUm: number; usableHeightUm: number }): string {
+  const { xUm, yUm } = edgeSpace(request)
+  // Only the direction that ran out of room matters.
+  const failed = [...(left.usableWidthUm <= 0 ? [xUm] : []), ...(left.usableHeightUm <= 0 ? [yUm] : [])]
+  if (failed.every((um) => um === request.marginUm)) return 'the margin'
+  return request.cutterUm && request.clampUm ? 'the cutter and clamps' : request.cutterUm ? 'the cutter' : 'the clamps'
+}
 
 /** "5 mm at every edge", or "26.35 mm at left and right, 6.35 mm at top and bottom". */
 export function describeEdges(request: Space, unit: Unit): string {

@@ -68,6 +68,20 @@ describe('space for a cutter and clamps', () => {
     expect(explainRejection(result, req)).toBe('Keeping 51.35 mm at left and right, 6.35 mm at top and bottom for the cutter and clamps leaves no usable area on this piece.')
   })
 
+  it('blames the box that is really the cause', () => {
+    const says = (draft: Parameters<typeof request>[0], w: number, h: number) => {
+      const req = request(draft)
+      const result = checkPiece(piece(w, h), req)
+      if (result.kind !== 'rejection') throw new Error('expected a rejection')
+      return explainRejection(result, req)
+    }
+    expect(says({ margin: '50', cutter: '3' }, 90, 90)).toContain('A 50 mm margin on every side')
+    expect(says({ margin: '0', cutter: '50' }, 90, 90)).toContain('for the cutter leaves')
+    expect(says({ margin: '0', clampSides: 'left-right', clamp: '50' }, 90, 200)).toContain('for the clamps leaves')
+    // The clamps leave plenty of width. It is the height that ran out, and only the margin keeps space there.
+    expect(says({ margin: '60', clampSides: 'left-right', clamp: '70' }, 500, 100)).toContain('A 60 mm margin on every side')
+  })
+
   it('asks for the clamp size, and refuses nonsense', () => {
     expect(validateRequest({ ...SAMPLE_REQUEST, clampSides: 'all', clamp: '' })).toMatchObject({ ok: false, errors: { clamp: expect.any(String) } })
     expect(validateRequest({ ...SAMPLE_REQUEST, cutter: 'big' })).toMatchObject({ ok: false, errors: { cutter: expect.any(String) } })

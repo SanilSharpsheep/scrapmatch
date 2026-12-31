@@ -1,6 +1,7 @@
 import { LogOut } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { checkProfile, NAME_MAX, type ProfileInput, type ProfileState } from '../data/profile'
+import { focusFirstError } from '../lib/hooks'
 import { Dialog } from './Dialog'
 import { TextField } from './Field'
 import { PIN_HINT, PinField } from './LoginPage'
@@ -18,7 +19,7 @@ export function ProfileDialog({ profile, onSave, onSignOut, onClose }: {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTried(true)
-    if (Object.keys(checkProfile(input)).length > 0) return
+    if (Object.keys(checkProfile(input)).length > 0) return focusFirstError(event.currentTarget)
     onSave(input, input.pin ? 'set' : removePin ? 'remove' : 'keep')
   }
   return (

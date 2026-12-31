@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { StoreProblem } from '../data/rules'
 import { materialLabel } from '../domain/materials'
 import type { Match, PartRequest, Reuse, Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatSize, formatThickness } from '../domain/inches'
 import { formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
@@ -58,7 +58,7 @@ export function UseDialog({ match, request, onConfirm, onClose }: {
         <div>
           <dt>Piece</dt>
           <dd>
-            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatLength(stock.thicknessUm, unit)} {unit}
+            <span className="mono">{stock.displayId}</span>, {materialLabel(stock.materialKey)}, {formatThickness(stock.thicknessUm, unit)}
           </dd>
         </div>
         <div>
@@ -130,8 +130,10 @@ export function DeleteDialog({ stock, onConfirm, onClose }: { stock: Stock; onCo
 }
 
 /** Shown only when undoing would also remove leftovers that were saved. */
-export function UndoDialog({ reuse, leftovers, onConfirm, onClose }: {
+export function UndoDialog({ reuse, piece, leftovers, onConfirm, onClose }: {
   reuse: Reuse
+  /** The piece as it is now, which may have moved since the cut. */
+  piece: Pick<Stock, 'displayId' | 'bin'>
   leftovers: Stock[]
   onConfirm: () => Promise<void>
   onClose: () => void
@@ -139,10 +141,12 @@ export function UndoDialog({ reuse, leftovers, onConfirm, onClose }: {
   const { run, busy, problem } = useOnce(onConfirm)
   const names = leftovers.map((s) => s.displayId).join(', ')
   return (
-    <Dialog title={`Undo ${reuse.stock.displayId}?`} onClose={onClose}>
+    <Dialog title={`Undo ${piece.displayId}?`} onClose={onClose}>
       <p>
-        {reuse.stock.displayId} goes back to {reuse.stock.bin} as a whole piece, so what was saved as its leftover is
-        removed: {names}.
+        {reuse.also?.length
+          ? `${piece.displayId} stays used, because it was also cut for "${reuse.also[0].request.partName}" on another device.`
+          : `${piece.displayId} goes back to ${piece.bin} as a whole piece.`}{' '}
+        {names && `What was saved as its leftover is removed: ${names}.`}
       </p>
       {problem && (
         <p className="notice notice-warning" role="alert">
@@ -152,7 +156,7 @@ export function UndoDialog({ reuse, leftovers, onConfirm, onClose }: {
       <div className="dialog-actions">
         {!problem && (
           <button type="button" className="button primary" disabled={busy} onClick={() => void run()}>
-            Undo and remove {names}
+            Undo{names && ` and remove ${names}`}
           </button>
         )}
         <button type="button" className="button" onClick={onClose}>

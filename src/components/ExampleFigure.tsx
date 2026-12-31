@@ -3,11 +3,12 @@ import { findMatches, place } from '../domain/match'
 import { validateRequest } from '../domain/request'
 import type { Orientation } from '../domain/types'
 import { describeShortfall } from '../domain/explain'
-import { formatSize } from '../domain/inches'
-import { formatMm } from '../domain/units'
+import { formatLength, formatSize } from '../domain/inches'
+import { useUnit } from '../lib/unit'
 
 /** The first-visit preview. Drawn from the sample data by the real engine. */
 export function ExampleFigure() {
+  const unit = useUnit()
   const parsed = validateRequest({ ...SAMPLE_REQUEST, allowRotation: true })
   if (!parsed.ok) return null
   const request = parsed.value
@@ -45,8 +46,8 @@ export function ExampleFigure() {
   return (
     <figure className="example panel">
       <figcaption>
-        <strong>Example</strong> A {formatSize(request.widthUm, request.heightUm)} mm plate and one{' '}
-        {formatSize(stock.widthUm, stock.heightUm)} mm offcut, keeping {formatMm(request.marginUm)} mm clear at the edges.
+        <strong>Example</strong> A {formatSize(request.widthUm, request.heightUm, unit)} {unit} plate and one{' '}
+        {formatSize(stock.widthUm, stock.heightUm, unit)} {unit} offcut, keeping {formatLength(request.marginUm, unit)} {unit} clear at the edges.
       </figcaption>
       <div className="example-body" style={{ maxWidth: `${(270 * box.w) / box.h}px` }}>
       <svg viewBox={`-2 -2 ${box.w} ${box.h}`} role="img" aria-label="Two drawings at the same scale. As entered, the plate sticks out of the offcut. Turned 90 degrees, it fits inside.">
@@ -63,7 +64,7 @@ export function ExampleFigure() {
       </svg>
       <div className="example-labels" style={{ gridTemplateColumns: `${second}fr ${w}fr` }}>
         <p>
-          <strong>As entered</strong> Doesn't fit. The offcut is {describeShortfall(before)} after the margin.
+          <strong>As entered</strong> Doesn't fit. The offcut is {describeShortfall(before, unit)} after the margin.
         </p>
         <p>
           <strong>Turned 90°</strong> Fits inside the margin.

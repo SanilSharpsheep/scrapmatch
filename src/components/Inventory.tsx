@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { longestSide } from '../domain/layout'
 import { MATERIALS, materialLabel } from '../domain/materials'
 import type { Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatSize, formatThickness } from '../domain/inches'
+import { focusSoon } from '../lib/hooks'
 import { useUnit } from '../lib/unit'
 import { EmptyArt } from './EmptyArt'
 import { RackStage } from '../stage/RackStage'
@@ -122,7 +123,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
           {shown.length === 0 ? (
             <div className="panel empty">
               <h2>Nothing matches that search</h2>
-              <button type="button" className="button" onClick={() => { setSearch(''); setMaterial(''); setStatus('') }}>
+              <button type="button" className="button" onClick={() => { setSearch(''); setMaterial(''); setStatus(''); focusSoon('inventory-search') }}>
                 Clear search
               </button>
             </div>
@@ -166,7 +167,7 @@ export function Inventory({ stock, savedNote, summary, onAdd, onEdit, onDelete, 
                   </div>
                   <p className="stock-material">
                     {materialLabel(s.materialKey)}
-                    <span className="quiet">{formatLength(s.thicknessUm, unit)} {unit} thick</span>
+                    <span className="quiet">{formatThickness(s.thicknessUm, unit)} thick</span>
                   </p>
                   <p className="stock-size">
                     <span className="mono">{formatSize(s.widthUm, s.heightUm, unit)} {unit}</span>

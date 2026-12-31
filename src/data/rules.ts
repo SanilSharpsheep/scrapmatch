@@ -63,7 +63,7 @@ export function planUndo(
   reuse: Reuse | undefined,
   stock: Stock | undefined,
   leftovers: Stock[],
-): { restored: Stock; removeIds: string[] } {
+): { restored: Stock; removeIds: string[]; next?: Reuse } {
   if (!reuse) throw new StoreProblem('undone', 'That reuse was already undone.')
   const name = reuse.stock.displayId
   if (!stock) throw new StoreProblem('missing', `${name} no longer exists, so it cannot be restored.`)
@@ -71,11 +71,16 @@ export function planUndo(
   if (used) {
     throw new StoreProblem('leftover', `${used.displayId} was cut from ${name} and is already used. Undo ${used.displayId} first.`)
   }
-  return {
-    restored: { ...stock, status: 'available', changedAt: Date.now(), revision: stock.revision + 1 },
-    removeIds: leftovers.map((s) => s.id),
-  }
+  const removeIds = leftovers.map((s) => s.id)
+  // Someone else cut it too, so it stays used and their cut counts now.
+  const [later, ...also] = reuse.also ?? []
+  if (later) return { restored: { ...stock, revision: stock.revision + 1 }, removeIds, next: also.length ? { ...later, also } : later }
+  // The details stay as old as they were, so a teammate's newer size or shelf still wins.
+  return { restored: { ...stock, status: 'available', restoredAt: Date.now(), revision: stock.revision + 1 }, removeIds }
 }
+
+/** The cut a leftover came from, even while an earlier cut of the same piece counts instead. */
+export const findCut = (history: Reuse[], id: string): Reuse | undefined => history.flatMap((r) => [r, ...(r.also ?? [])]).find((r) => r.id === id)
 
 /** A leftover must be smaller than what was there, or something was measured wrong. */
 export function checkLeftover(reuse: Reuse | undefined, input: StockInput, siblings: Stock[]): void {
@@ -88,7 +93,9 @@ export function checkLeftover(reuse: Reuse | undefined, input: StockInput, sibli
     (input.widthUm <= stock.widthUm && input.heightUm <= stock.heightUm) ||
     (input.widthUm <= stock.heightUm && input.heightUm <= stock.widthUm)
   const alreadySaved = siblings.reduce((sum, s) => sum + areaOf(s), 0)
-  if (!fitsInside || areaOf(input) + alreadySaved > areaOf(stock) - reuse.partAreaUm2) {
+  // Inch sizes are rounded up by less than 1 µm a side, so sizes that add up exactly on paper are not refused.
+  const rounding = [input, ...siblings].reduce((sum, s) => sum + s.widthUm + s.heightUm, 0)
+  if (!fitsInside || areaOf(input) + alreadySaved > areaOf(stock) - reuse.partAreaUm2 + rounding) {
     throw new StoreProblem('leftover', `That is more than ${stock.displayId} can have left after this cut. Check both sizes.`)
   }
 }
@@ -98,7 +105,7 @@ export function checkLeftover(reuse: Reuse | undefined, input: StockInput, sibli
 function reviewKey(list: TeamState): string {
   return JSON.stringify([
     list.stock.map((s) => [s.id, s.revision, s.changedAt]).sort(),
-    list.history.map((r) => r.id).sort(),
+    list.history.map((r) => [r.id, ...(r.also ?? []).map((u) => u.id)].join()).sort(),
     list.removed.map((r) => [r.id, r.at]).sort(),
   ])
 }
@@ -108,7 +115,7 @@ export function planCombine(mine: TeamState, theirs: TeamState, reviewed?: TeamS
     throw new StoreProblem('changed', 'Your inventory changed during review. Choose the file again to see the new changes.')
   }
   const plan = mergeTeam(mine, theirs)
-  const cuts = new Map(plan.state.history.map((r) => [r.id, r]))
+  const cuts = new Map(plan.state.history.flatMap((r) => [r, ...(r.also ?? [])]).map((r) => [r.id, r]))
   const children = new Map<string, Stock[]>()
   for (const piece of plan.state.stock) {
     if (!piece.cutFrom) continue

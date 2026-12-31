@@ -9,8 +9,8 @@ interface Shared {
   className?: string
 }
 
-const describedBy = (id: string, error?: string, hint?: ReactNode) =>
-  [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
+const describedBy = (id: string, error?: string, hint?: ReactNode, unit?: string) =>
+  [unit && `${id}-unit`, error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
 
 function Wrapper({ id, label, error, hint, className = '', children }: Shared & { children: ReactNode }) {
   return (
@@ -66,10 +66,10 @@ export function TextField({
           autoComplete="off"
           aria-required={required}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(id, error, hint)}
+          aria-describedby={describedBy(id, error, hint, unit)}
           onChange={(e) => onChange(e.target.value)}
         />
-        {unit && <span className="unit">{unit}</span>}
+        {unit && <span className="unit" id={`${id}-unit`}>{unit}</span>}
         {suggestions && suggestions.length > 0 && (
           <datalist id={`${id}-list`}>
             {suggestions.map((s) => (

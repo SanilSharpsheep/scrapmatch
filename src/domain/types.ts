@@ -30,6 +30,8 @@ export interface Stock {
   createdAt: number
   /** When a person last changed the details. Decides who wins when lists are combined. */
   changedAt: number
+  /** When a cut was last undone, which brings the piece back without changing its details. */
+  restoredAt?: number
   /** Goes up by one on every change, so stale screens can be detected. */
   revision: number
   /** Set on a leftover: the reuse it was cut from. Undoing that reuse removes it. */
@@ -147,4 +149,6 @@ export interface Reuse {
   /** All the parts together, in square micrometers. Stays an exact whole number at every allowed size. */
   partAreaUm2: number
   estimatedValueCents?: number
+  /** Later uses of the same piece, recorded on other devices. If this one is undone, the next takes its place. */
+  also?: Reuse[]
 }

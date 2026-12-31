@@ -15,7 +15,7 @@ import { ScannedPiece } from './components/ScannedPiece'
 import { ShareList } from './components/ShareList'
 import { StockEditor } from './components/StockEditor'
 import { UnitSwitch } from './components/UnitSwitch'
-import { PROFILE, ProfileStore } from './data/profile'
+import { PROFILE, ProfileStore, SIGNED_OUT } from './data/profile'
 import { StoreProblem } from './data/rules'
 import { SAMPLE_REQUEST, sampleInventory } from './data/sample'
 import { MemoryStore, PersonalStore, type Store } from './data/store'
@@ -38,7 +38,7 @@ const SAVED_NOTE = 'Saved in this browser on this device. Clearing site data can
 
 type DialogState =
   | { kind: 'edit'; stock?: Stock; leftoverOf?: Reuse }
-  | { kind: 'undo'; reuse: Reuse; leftovers: Stock[] }
+  | { kind: 'undo'; reuse: Reuse }
   | { kind: 'delete'; stock: Stock }
   | { kind: 'use'; match: Match; request: PartRequest }
   | { kind: 'profile' }
@@ -53,6 +53,8 @@ export function App() {
   const [personal] = useState(() => new PersonalStore())
   const [temporary, setTemporary] = useState<MemoryStore | null>(null)
   const [sample, setSample] = useState<MemoryStore | null>(() => (currentHash() === 'sample' ? startSample() : null))
+  /** Goes up with every fresh sample, so nothing from the last one stays on screen. */
+  const [sampleRun, setSampleRun] = useState(0)
   const store: Store = sample ?? temporary ?? personal
 
   const [unit, setUnit] = useState(rememberedUnit)
@@ -74,15 +76,21 @@ export function App() {
   // Signing out in one tab signs out the others.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
+      // null means everything was cleared. Other keys, like the unit, are not about who is signed in.
+      if (event.key !== null && event.key !== PROFILE && event.key !== SIGNED_OUT) return
       const next = profiles.read()
       setProfile(next)
-      if (next.status !== 'in') setDialog(null)
+      if (next.status !== 'in') {
+        // The sample is open to anyone, so what someone is doing there stays.
+        setDialog((open) => (sample && open?.kind !== 'profile' ? open : null))
+        if (!sample) setNotice(null)
+      }
       // The profile was removed in another tab, so this one lets go of what that person was typing too.
       if (event.key === PROFILE && event.newValue === null) setOwnFinder((old) => emptyFinder(old.draft.unit ?? 'mm'))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
-  }, [profiles])
+  }, [profiles, sample])
   const refreshProfile = () => {
     setProfile(profiles.read())
     setAskedIn(false)
@@ -101,6 +109,7 @@ export function App() {
 
   const openSample = useCallback(() => {
     setSample(startSample())
+    setSampleRun((n) => n + 1)
     setExampleFinder(sampleFinder(unit))
     setNotice(null)
     setDialog(null)
@@ -121,6 +130,7 @@ export function App() {
   const leaveSample = () => {
     setSample(null)
     setNotice(null)
+    focusSoon('view-title')
   }
 
   /** What is typed in both forms is rewritten in the new unit, so the parts stay the same size. */
@@ -137,8 +147,14 @@ export function App() {
   const firstView = useRef(true)
   useEffect(() => {
     const onHash = () => {
-      if (currentHash() === 'sample') openSample()
-      else {
+      if (currentHash() === 'sample') {
+        // Take #sample out of the way, or the Back button would keep landing on it.
+        window.history.replaceState(null, '', '#find')
+        setView('find')
+        openSample()
+      } else {
+        // A label is about this device's own list, never the sample.
+        if (isLabelHash(currentHash())) setSample(null)
         setView(toView(currentHash()))
         setScanned(readLabelHash(currentHash()))
         // The Back button should not leave a dialog floating over another page.
@@ -159,6 +175,8 @@ export function App() {
 
   // Remember the half-finished personal form between visits.
   const draftReady = useRef(false)
+  /** An empty form that was always empty must not replace what another tab saved. */
+  const draftHadText = useRef(false)
   useEffect(() => {
     void personal.loadDraft().then((draft) => {
       if (draft) {
@@ -170,22 +188,27 @@ export function App() {
     })
   }, [personal])
   useEffect(() => {
-    if (!draftReady.current) return
+    if (!isBlank(ownFinder.draft)) draftHadText.current = true
+    if (!draftReady.current || !draftHadText.current) return
     const timer = window.setTimeout(() => void personal.saveDraft(ownFinder.draft), 300)
     return () => window.clearTimeout(timer)
   }, [personal, ownFinder.draft])
 
   const tell = (text: string, extra: Partial<Notice> = {}) => setNotice({ text, id: Date.now(), ...extra })
+  /** A teammate may have moved or renamed the piece since the cut. */
+  const pieceOf = (reuse: Reuse) => data.stock.find((s) => s.id === reuse.stockId) ?? reuse.stock
+  const leftoversOf = (reuse: Reuse) => data.stock.filter((s) => s.cutFrom === reuse.id)
   const undoNow = async (reuse: Reuse) => {
-    await store.undoReuse(reuse.id)
+    const now = pieceOf(reuse)
+    const { also } = await store.undoReuse(reuse.id)
     setDialog(null)
-    tell(`${reuse.stock.displayId} is available again in ${reuse.stock.bin}.`)
+    if (also?.length) tell(`Undone, but ${now.displayId} stays used. It was also cut for "${also[0].request.partName}" on another device.`, { problem: true })
+    else tell(`${now.displayId} is available again in ${now.bin}.`)
   }
   const undo = async (reuse: Reuse) => {
     // Undoing also removes saved leftovers, so ask first when there are any.
-    const leftovers = data.stock.filter((s) => s.cutFrom === reuse.id)
-    if (leftovers.length > 0) {
-      setDialog({ kind: 'undo', reuse, leftovers })
+    if (leftoversOf(reuse).length > 0) {
+      setDialog({ kind: 'undo', reuse })
       return
     }
     try {
@@ -250,7 +273,7 @@ export function App() {
           </p>
           <div className="button-row">
             {view === 'find' && (
-              <button type="button" className="button small" onClick={takeTour}>
+              <button type="button" id="guided-tour" className="button small" onClick={takeTour}>
                 <Route size={16} aria-hidden="true" /> Guided tour
               </button>
             )}
@@ -318,7 +341,7 @@ export function App() {
         )}
         {!gated && view === 'find' && (
           <FindView
-            key={sample ? 'sample' : 'own'}
+            key={sample ? `sample-${sampleRun}` : 'own'}
             finder={sample ? exampleFinder : ownFinder}
             setFinder={sample ? setExampleFinder : setOwnFinder}
             inventory={data.stock}
@@ -349,6 +372,7 @@ export function App() {
         )}
         {!gated && view === 'inventory' && !loading && (
           <Inventory
+            key={sample ? 'sample' : 'own'}
             stock={data.stock}
             savedNote={savedNote}
             summary={<InventorySummary stock={data.stock} history={data.history} sample={sample !== null} />}
@@ -425,7 +449,7 @@ export function App() {
           onSignOut={() => {
             profiles.signOut()
             refreshProfile()
-            focusSoon('login-title')
+            focusSoon('login-title', 'view-title')
           }}
         />
       )}
@@ -443,7 +467,8 @@ export function App() {
       {dialog?.kind === 'undo' && (
         <UndoDialog
           reuse={dialog.reuse}
-          leftovers={dialog.leftovers}
+          piece={pieceOf(dialog.reuse)}
+          leftovers={leftoversOf(dialog.reuse)}
           onClose={() => setDialog(null)}
           onConfirm={() => undoNow(dialog.reuse)}
         />

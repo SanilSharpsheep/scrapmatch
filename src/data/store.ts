@@ -6,6 +6,7 @@ import { newId } from '../lib/id'
 import {
   checkLeftover,
   duplicateId,
+  findCut,
   planCombine,
   planReuse,
   planUndo,
@@ -144,7 +145,7 @@ export class MemoryStore extends ObservableStore implements Store {
     this.#requireFreeId(input.displayId, id)
     if (current.cutFrom) {
       const { cutFrom } = current
-      checkLeftover(this.#history.find((r) => r.id === cutFrom), input, this.#leftoversOf(cutFrom).filter((s) => s.id !== id))
+      checkLeftover(findCut(this.#history, cutFrom), input, this.#leftoversOf(cutFrom).filter((s) => s.id !== id))
     }
     this.#replace(edited(current, input))
     this.#publish()
@@ -167,7 +168,7 @@ export class MemoryStore extends ObservableStore implements Store {
     const plan = planUndo(reuse, reuse && this.#find(reuse.stockId), this.#leftoversOf(reuseId))
     this.#replace(plan.restored)
     this.#stock = this.#stock.filter((s) => !plan.removeIds.includes(s.id))
-    this.#history = this.#history.filter((r) => r.id !== reuseId)
+    this.#history = this.#history.flatMap((r) => (r.id !== reuseId ? [r] : plan.next ? [plan.next] : [])).sort((a, b) => b.at - a.at)
     this.#removed.push(...[reuseId, ...plan.removeIds].map(marker))
     this.#publish()
     return reuse!
@@ -374,7 +375,7 @@ export class PersonalStore extends ObservableStore implements Store {
       await this.#requireFreeId(input.displayId, id)
       if (current.cutFrom) {
         const siblings = (await this.#leftoversOf(current.cutFrom)).filter((s) => s.id !== id)
-        checkLeftover(await this.#db.history.get(current.cutFrom), input, siblings)
+        checkLeftover(findCut(await this.#db.history.toArray(), current.cutFrom), input, siblings)
       }
       await this.#db.stock.put(toDisk(edited(current, input)))
     }, input.photo)
@@ -405,6 +406,7 @@ export class PersonalStore extends ObservableStore implements Store {
       await this.#db.stock.put(toDisk(plan.restored))
       await this.#db.stock.bulkDelete(plan.removeIds)
       await this.#db.history.delete(reuseId)
+      if (plan.next) await this.#db.history.put(plan.next)
       await this.#db.removed.bulkPut([reuseId, ...plan.removeIds].map(marker))
       return reuse!
     })

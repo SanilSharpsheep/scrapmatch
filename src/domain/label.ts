@@ -52,6 +52,11 @@ export const sameSize = (a: LabelDetails, b: Pick<Stock, 'materialKey' | 'thickn
   a.widthUm === b.widthUm &&
   a.heightUm === b.heightUm
 
+/** Addresses that only work on the same Wi-Fi, while ScrapMatch is running here. */
+export const onlyThisWifi = (hostname: string): boolean =>
+  !onlyThisComputer(hostname) &&
+  (/^(10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\./.test(hostname) || hostname.endsWith('.local') || !hostname.includes('.'))
+
 /** Addresses that only work on this computer, so a phone could not open them. */
 export const onlyThisComputer = (hostname: string): boolean =>
   hostname === '' || hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '[::1]' || hostname.startsWith('127.')

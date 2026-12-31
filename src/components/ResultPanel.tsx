@@ -6,7 +6,7 @@ import { defaultOrientation, isNearMiss, isSquare, isTight, place } from '../dom
 import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
-import { formatLength, formatSize } from '../domain/inches'
+import { formatLength, formatSize, formatThickness } from '../domain/inches'
 import { formatPercent, formatUsd } from '../domain/units'
 import { useUnit } from '../lib/unit'
 import { estimateValueCents } from '../domain/value'
@@ -32,6 +32,8 @@ interface Props {
   subject: Match | SizeRejection
   /** 0 for the best match. */
   rank: number
+  /** False when the better match has the same area and is only listed first. */
+  smallerFits: boolean
   /** How many pieces fit in all. */
   total: number
   /** The next bigger piece that also fits, if there is one. */
@@ -59,7 +61,7 @@ interface Props {
   onUse: () => void
 }
 
-export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse }: Props) {
+export function ResultPanel({ headingRef, request, inventory, fitIds, subject, rank, smallerFits, total, keeps, turnFor, cutterRoomUm, onCutter, nudges, priceSource, thicknessNote, zero, view, onView, onReplay, onTurn, onRotation, onQuantity, onUse }: Props) {
   const { stock } = subject
   const unit = useUnit()
   const match = subject.kind === 'match' ? subject : undefined
@@ -102,7 +104,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
         {match && (
           <p className="quiet">
             {/* The offer above already compares the pieces, so it takes the place of this line. */}
-            {rank > 0 ? 'A smaller piece also fits.' : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
             {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
             {nudges}
@@ -231,7 +233,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
               </Cell>
             )}
             <Cell label="Material">
-              {materialLabel(stock.materialKey)}, <span className="mono">{formatLength(stock.thicknessUm, unit)}</span> {unit}
+              {materialLabel(stock.materialKey)}, <span className="mono">{formatThickness(stock.thicknessUm, unit)}</span>
             </Cell>
             <Cell label="Clear area" half="first">
               <span className="mono">{formatSize(stock.widthUm, stock.heightUm, unit)}</span> {unit}

@@ -86,7 +86,7 @@ test('bad entries and bad photos explain themselves and keep other input', async
   await expect(page.getByLabel('Material', { exact: true })).toBeFocused()
   await expect(page.getByLabel('Material', { exact: true })).toHaveAccessibleDescription('Choose a material.')
   await fillPart(page, { ...PART, width: '1e3' })
-  await expect(page.getByLabel('Width ↔')).toHaveAccessibleDescription('Use digits only, like 180 or 3.175.')
+  await expect(page.getByLabel('Width ↔')).toHaveAccessibleDescription('mm Use digits only, like 180 or 3.175.')
   await expect(page.getByLabel('Part name')).toHaveValue('Sensor plate')
 
   await page.getByRole('button', { name: 'Add piece', exact: true }).click()
@@ -233,7 +233,7 @@ test('pieces measured on a phone reach a computer through a file', async ({ page
   await page.getByLabel('ScrapMatch file').setInputFiles(path)
   await expect(page.getByTestId('notice')).toHaveText('Lists combined. Nothing new for this device.')
 
-  // Both people use the same piece before combining. The earlier use is kept.
+  // Both people use the same piece before combining. The earlier use counts, and the later one waits behind it.
   const use = async (tab: typeof page, part: string) => {
     await tab.getByRole('link', { name: 'Find a piece', exact: true }).first().click()
     await fillPart(tab, { ...PART, name: part })
@@ -249,12 +249,15 @@ test('pieces measured on a phone reach a computer through a file', async ({ page
   const later = phone.waitForEvent('download')
   await phone.getByRole('button', { name: 'Save list to a file' }).click()
   await page.getByLabel('ScrapMatch file').setInputFiles(await (await later).path())
-  await expect(page.getByRole('dialog')).toContainText('Keep only the earlier cut')
+  await expect(page.getByRole('dialog')).toContainText('Count only the earlier cut')
   await page.getByRole('button', { name: 'Apply changes' }).click()
   await expect(page.getByTestId('notice')).toContainText('Used on both lists, so the earlier use was kept')
   await page.getByRole('link', { name: 'History', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'First part' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Undo reuse/ })).toHaveCount(1)
+  await page.getByRole('button', { name: /Undo reuse/ }).click()
+  await expect(page.getByTestId('notice')).toContainText('AL-001 stays used')
+  await expect(page.getByRole('heading', { name: 'Second part' })).toBeVisible()
   await page.getByRole('button', { name: /Undo reuse/ }).click()
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
   await page.reload()
@@ -321,7 +324,7 @@ test('a scanned label shows the piece on a phone that has never seen it', async 
   await page.goto('/')
   await addPiece(page)
   await page.getByRole('link', { name: 'Inventory', exact: true }).click()
-  await expect(page.getByText("phones can't open these codes yet")).toBeVisible()
+  await expect(page.getByText("phones can't open these codes")).toBeVisible()
   await page.getByRole('button', { name: 'Print 1 label' }).click()
   await expect(page.locator('body')).toHaveAttribute('data-printed', '1')
 
@@ -596,7 +599,8 @@ for (const width of [1440, 390]) {
     await expect(page.getByTestId('notice')).toContainText('4 pieces added')
     await page.locator('label', { hasText: 'Rack' }).click()
     await expect(page.locator('.rack-piece')).toHaveCount(4)
-    await page.waitForTimeout(500)
+    // The pieces slide into place, so measure once they have all arrived.
+    await page.waitForFunction(() => [...document.querySelectorAll('.rack-piece')].every((e) => e.getAnimations().every((a) => a.playState === 'finished')))
     const problems = await page.evaluate(() => {
       const box = (e: Element) => e.getBoundingClientRect()
       const hits = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
@@ -703,7 +707,7 @@ test('a thickness that fits nothing still leaves the others on offer', async ({ 
   await fillPart(page, PART)
   await page.getByRole('button', { name: 'Find matches' }).click()
   const options = page.getByTestId('thickness-options')
-  await expect(options).toContainText('6.35 mm (1 fits)')
+  await expect(options).toContainText('6.35 mm: 1 fits')
   await options.getByRole('button', { name: /^1\.5 mm, none fit/ }).click()
   await expect(options).toContainText('Other thicknesses')
   await expect(options.getByRole('button', { name: /^1\.5 mm/ })).toHaveCount(0)

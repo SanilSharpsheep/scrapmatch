@@ -1,4 +1,4 @@
-import { clampReach, edgeSpace } from './cutter'
+import { clampReach, edgeSpace } from './cutter.ts'
 import type {
   MaterialKey,
   Match,
@@ -183,10 +183,11 @@ export function roomBeside(match: Match, request: PartRequest): number {
 export const isNearMiss = (r: Rejection): boolean => r.reason === 'size' && missBy(r.closest) <= TIGHT_UM
 
 /**
- * The same sheet can be typed two ways: 3/16 inch is 4.763 mm, and people write
- * 4.76. This covers sizes rounded to two decimals and nothing looser.
+ * The same sheet can be typed several ways: 3/16 inch is 4.763 mm, and people write
+ * 4.76 mm or 0.188 inch. This covers millimeters rounded to two decimals and inches
+ * rounded to three (up to 0.0127 mm), and nothing looser.
  */
-export const SAME_SHEET_UM = 10
+export const SAME_SHEET_UM = 13
 
 /**
  * True when only a tiny difference in thickness stands in the way. It is still
