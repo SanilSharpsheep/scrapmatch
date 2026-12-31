@@ -1,7 +1,7 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { planCombine, StoreProblem } from '../data/rules'
-import { describeProblems, describeTransfer, MAX_FILE_BYTES, readList, TransferProblem, writeList } from '../data/transfer'
+import { describeProblems, describeTransfer, MAX_FILE_BYTES, MAX_PIECES, readList, TransferProblem, writeList } from '../data/transfer'
 import { describeMerge, type MergeReport, type TeamState } from '../domain/merge'
 import { Dialog } from './Dialog'
 import type { Stock, StockInput } from '../domain/types'
@@ -27,6 +27,7 @@ const changes = {
   nowAvailable: 'Restore to stock',
   removed: 'Delete',
   lostCut: 'Remove leftovers from canceled cuts',
+  leftoverUsed: 'Leftover already used, so check the rack',
   sameId: 'Skip duplicate IDs',
   usedTwice: 'Keep only the earlier cut',
 } satisfies Record<keyof MergeReport, string>
@@ -53,6 +54,9 @@ export function ShareList({ list, onCombine, onAddMany, onDone }: Props) {
       link.href = url
       link.download = `scrapmatch-list-${new Date().toLocaleDateString('sv-SE')}.json`
       link.click()
+      if (list.stock.length > MAX_PIECES) {
+        onDone(`Saved, but ScrapMatch can only open lists of up to ${MAX_PIECES.toLocaleString('en-US')} pieces, and this one has more.`, true)
+      }
     } catch (error) {
       onDone(error instanceof TransferProblem ? error.message : 'Could not prepare the file. Your list is unchanged. Try again.', true)
     } finally {

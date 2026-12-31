@@ -167,7 +167,7 @@ export class MemoryStore extends ObservableStore implements Store {
     const plan = planUndo(reuse, reuse && this.#find(reuse.stockId), this.#leftoversOf(reuseId))
     this.#replace(plan.restored)
     this.#stock = this.#stock.filter((s) => !plan.removeIds.includes(s.id))
-    this.#history = this.#history.filter((r) => r.id !== reuseId)
+    this.#history = this.#history.flatMap((r) => (r.id !== reuseId ? [r] : plan.next ? [plan.next] : [])).sort((a, b) => b.at - a.at)
     this.#removed.push(...[reuseId, ...plan.removeIds].map(marker))
     this.#publish()
     return reuse!
@@ -405,6 +405,7 @@ export class PersonalStore extends ObservableStore implements Store {
       await this.#db.stock.put(toDisk(plan.restored))
       await this.#db.stock.bulkDelete(plan.removeIds)
       await this.#db.history.delete(reuseId)
+      if (plan.next) await this.#db.history.put(plan.next)
       await this.#db.removed.bulkPut([reuseId, ...plan.removeIds].map(marker))
       return reuse!
     })

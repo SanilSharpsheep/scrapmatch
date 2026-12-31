@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryStore, type StoreData } from '../src/data/store'
+import { readList, writeList } from '../src/data/transfer'
 import { describeMerge } from '../src/domain/merge'
 import { piece, request } from './helpers'
 
@@ -193,4 +194,194 @@ describe('combining two lists', () => {
     expect(uses).toBeGreaterThan(50)
     expect(conflicts).toBeGreaterThan(5)
   })
+})
+
+/** Through a real file, the way teammates do it. */
+const send = async (from: MemoryStore, to: MemoryStore) => {
+  const { team, rejected } = await readList(await writeList(read(from)), async (f) => f)
+  expect(rejected).toEqual([])
+  return to.combine(team!)
+}
+const status = (s: MemoryStore, id: string) => find(s, id)?.status
+const cutFor = (partName: string) => request({ partName })
+
+describe('two people cut the same piece', () => {
+  it('keeps the later cut when the earlier one was a mistake and is undone', async () => {
+    const { a, b } = await pair('AL-1')
+    const wrong = await a.confirmReuse(find(a, 'AL-1')!, cutFor('Mistake'))
+    tick()
+    await b.confirmReuse(find(b, 'AL-1')!, cutFor('Real cut'))
+    tick()
+    expect((await send(a, b)).usedTwice).toEqual(['AL-1'])
+    // The person whose cut is set aside hears about it too.
+    expect((await send(b, a)).usedTwice).toEqual(['AL-1'])
+    expect((await send(b, a)).usedTwice).toEqual([])
+    const undone = await a.undoReuse(wrong.id)
+    expect(undone.also?.[0].request.partName).toBe('Real cut')
+    expect(status(a, 'AL-1')).toBe('used')
+    expect(read(a).history.map((r) => r.request.partName)).toEqual(['Real cut'])
+    await send(a, b)
+    await send(b, a)
+    for (const s of [a, b]) {
+      expect(status(s, 'AL-1')).toBe('used')
+      expect(read(s).history.map((r) => r.request.partName)).toEqual(['Real cut'])
+    }
+  })
+
+  it('keeps it even when the mistake was undone before the lists met again', async () => {
+    const { a, b } = await pair('AL-1')
+    const wrong = await a.confirmReuse(find(a, 'AL-1')!, cutFor('Mistake'))
+    const c = new MemoryStore('temporary')
+    await send(a, c) // the file saved before the undo
+    tick()
+    await a.undoReuse(wrong.id)
+    tick()
+    await b.confirmReuse(find(b, 'AL-1')!, cutFor('Real cut'))
+    await send(c, b)
+    await send(b, a)
+    await send(a, b)
+    expect([status(a, 'AL-1'), status(b, 'AL-1')]).toEqual(['used', 'used'])
+    expect(read(b).history.map((r) => r.request.partName)).toEqual(['Real cut'])
+  })
+
+  it('refuses a file whose set-aside cut is damaged', async () => {
+    const { a, b } = await pair('AL-1')
+    await a.confirmReuse(find(a, 'AL-1')!, cutFor('One'))
+    tick()
+    await b.confirmReuse(find(b, 'AL-1')!, cutFor('Two'))
+    await send(a, b)
+    const file = JSON.parse(await writeList(read(b)))
+    file.uses[0].also[0].part.width = 'x'
+    await expect(readList(JSON.stringify(file), async (f) => f)).rejects.toThrow('Nothing was changed')
+  })
+})
+
+describe('undoing on one device, changing on another', () => {
+  it('does not put an old size and shelf back over newer ones', async () => {
+    const { a, b } = await pair('AL-1')
+    const use = await a.confirmReuse(find(a, 'AL-1')!, request())
+    tick()
+    const mine = find(b, 'AL-1')!
+    await b.updateStock(mine.id, mine.revision, input('AL-1', 190, 'C3'))
+    tick()
+    await a.undoReuse(use.id)
+    await send(b, a)
+    await send(a, b)
+    for (const s of [a, b]) expect(find(s, 'AL-1')).toMatchObject({ bin: 'C3', widthUm: 190_000, status: 'available' })
+  })
+
+  it('brings a piece back that a teammate deleted while it was in use', async () => {
+    const { a, b } = await pair('AL-1')
+    const use = await a.confirmReuse(find(a, 'AL-1')!, request())
+    tick()
+    await b.removeStock(find(b, 'AL-1')!.id, find(b, 'AL-1')!.revision)
+    tick()
+    await a.undoReuse(use.id)
+    await send(b, a)
+    await send(a, b)
+    expect([status(a, 'AL-1'), status(b, 'AL-1')]).toEqual(['available', 'available'])
+  })
+
+  it('says so when a piece is whole again but its leftover was already used', async () => {
+    const { a, b } = await pair('AL-1')
+    const use = await a.confirmReuse(find(a, 'AL-1')!, request())
+    await a.addStock({ ...input('AL-2'), widthUm: 100_000, heightUm: 60_000 }, use.id)
+    await send(a, b)
+    tick()
+    await b.confirmReuse(find(b, 'AL-2')!, request({ width: '50', height: '40' }))
+    tick()
+    await a.undoReuse(use.id)
+    const report = await send(b, a)
+    expect(report.leftoverUsed).toEqual(['AL-2'])
+    expect(describeMerge(report)).toMatchObject({ needsAttention: true })
+    expect(describeMerge(report).text).toContain('Check the rack: AL-2.')
+  })
+})
+
+describe('renamed pieces', () => {
+  const rename = async (s: MemoryStore, from: string, to: string) => {
+    tick()
+    const x = find(s, from)!
+    await s.updateStock(x.id, x.revision, { ...input(to), widthUm: x.widthUm })
+  }
+  it('takes a rename and a new piece with the old ID in one go', async () => {
+    const { a, b } = await pair('AL-1')
+    await rename(a, 'AL-1', 'AL-1B')
+    const fresh = await a.addStock(input('AL-1', 200))
+    const use = await a.confirmReuse(fresh, request())
+    await a.addStock({ ...input('AL-9'), widthUm: 100_000, heightUm: 20_000 }, use.id)
+    const report = await send(a, b)
+    expect(report).toMatchObject({ sameId: [], updated: ['AL-1B'], added: ['AL-1', 'AL-9'] })
+    expect(shape(b)).toEqual(shape(a))
+  })
+  it('takes two swapped IDs', async () => {
+    const { a, b } = await pair('AL-1', 'AL-2')
+    await rename(a, 'AL-1', 'TEMP')
+    await rename(a, 'AL-2', 'AL-1')
+    await rename(a, 'TEMP', 'AL-2')
+    expect((await send(a, b)).sameId).toEqual([])
+    expect(shape(b)).toEqual(shape(a))
+  })
+  it('still refuses two different pieces with one ID', async () => {
+    const { a, b } = await pair('AL-1', 'AL-2')
+    await rename(a, 'AL-1', 'AL-7')
+    await b.addStock(input('AL-7', 199))
+    expect((await send(a, b)).sameId).toEqual(['AL-7'])
+    expect(read(b).stock.map((x) => x.displayId).sort()).toEqual(['AL-1', 'AL-2', 'AL-7'])
+    expect(find(b, 'AL-7')!.widthUm).toBe(199_000)
+  })
+})
+
+it('reports a newer photo as an update', async () => {
+  const { a, b } = await pair('AL-1')
+  const x = find(a, 'AL-1')!
+  await a.updateStock(x.id, x.revision, { ...input('AL-1'), photo: new Blob(['one'], { type: 'image/jpeg' }) })
+  await send(a, b)
+  tick()
+  const y = find(a, 'AL-1')!
+  await a.updateStock(y.id, y.revision, { ...input('AL-1'), photo: new Blob(['two'], { type: 'image/jpeg' }) })
+  expect((await send(a, b)).updated).toEqual(['AL-1'])
+  expect(await find(b, 'AL-1')!.photo!.text()).toBe('two')
+})
+
+it('three people: a cut that nobody undid is never lost', async () => {
+  let seed = 77
+  const random = (max: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return Math.floor((seed / 2 ** 32) * max)
+  }
+  let twice = 0
+  for (let round = 0; round < 150; round++) {
+    const { a, b } = await pair('S-1', 'S-2', 'S-3')
+    const c = new MemoryStore('temporary')
+    await send(a, c)
+    const people = [a, b, c]
+    const real = new Set<string>()
+    for (let step = 0; step < 30; step++) {
+      tick()
+      const who = people[random(3)]
+      const { stock, history } = read(who)
+      const any = stock[random(stock.length)]
+      const action = random(7)
+      try {
+        if (action <= 1 && any) real.add((await who.confirmReuse(any, request())).id)
+        else if (action === 2 && history.length) real.delete((await who.undoReuse(history[random(history.length)].id)).id)
+        else if (action === 3 && any) await who.updateStock(any.id, any.revision, input(any.displayId, 190 + random(60)))
+        else if (action === 4 && history.length) await who.addStock({ ...input(`L-${round}-${step}`), widthUm: 100_000, heightUm: 20_000 }, history[random(history.length)].id)
+        else if (action >= 5) twice += (await send(people[random(3)], who)).usedTwice.length
+      } catch {
+        /* A refused action is fine. */
+      }
+    }
+    for (const [from, to] of [[a, b], [b, c], [c, a], [a, b], [b, c]]) {
+      tick()
+      await send(from, to)
+    }
+    expect(shape(b)).toEqual(shape(a))
+    expect(shape(c)).toEqual(shape(a))
+    const kept = new Set(read(a).history.flatMap((r) => [r.id, ...(r.also ?? []).map((u) => u.id)]))
+    expect([...real].filter((id) => !kept.has(id)), `round ${round}`).toEqual([])
+    expect([...kept].filter((id) => !real.has(id)), `round ${round}`).toEqual([])
+  }
+  expect(twice).toBeGreaterThan(20)
 })
