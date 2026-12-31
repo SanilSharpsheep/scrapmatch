@@ -704,11 +704,17 @@ main {
   flex-direction: column;
 }
 .drawing-frame {
+  position: relative;
   flex: 1;
   min-height: 404px;
   overflow: hidden;
 }
+/* The drawing is made as big as its frame, so it must never push the frame taller.
+   When it did, the frame could not shrink again, and Safari laid the page out twice. */
 .drawing-frame svg {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
 }
 .legend {

@@ -22,6 +22,8 @@ A link that ends in `#sample` opens the sample directly.
 
 ## New in 1.12
 
+1.12.2: a shared link now shows a title, a sentence and a picture. The finished page also carries its own safety rules: it can only load and send things at its own address, and it does not run scripts that are added to it. A free ArgosX scan of 1.12.1 on December 31, 2026 asked for these. It scored 98.7 out of 100 and found nothing serious. It read only what a visitor sees and did not use the app. This version also fixes the fit drawing: when its row got taller for a moment, the drawing stayed tall. In Safari's engine that could also set off a "ResizeObserver loop" browser message.
+
 1.12.1: fixing the size or name of a missing piece no longer puts it back in the suggestions. Before, any edit did.
 
 **Not there.** Someone walks to the bin and the piece is gone. One press sets it aside and shows the next best piece.
@@ -342,7 +344,11 @@ npx playwright install webkit
 npx playwright test --config playwright.safari.config.ts
 ```
 
-The two setup sheet tests that make a PDF only work in Chrome.
+Only Chrome can make a PDF in these tests. In WebKit the setup sheet tests lay the page out at the size of the paper and count the sheets. In Chrome that count must match the real PDF.
+
+### Results for 1.12.2
+
+December 31, 2026. Windows 11 and Google Chrome. Lint and TypeScript passed. All 330 unit tests passed. All 138 browser journeys passed against the built app. In development 137 passed, and one was skipped because only the finished page carries the rules it checks. In WebKit 27.2 on Windows, all 138 passed. The full WebKit run before that one had 13 journeys pass the 30-second limit on a slow computer. The limit there is now 60 seconds, and in the final run the slowest took 23.3. Before the drawing was fixed, the "ResizeObserver loop" message came up 5 times in 88 tries. After the fix it came up 0 times in 102. Not tested: real phones, Firefox, screen readers, printers, students.
 
 ### Results for 1.12.1
 
