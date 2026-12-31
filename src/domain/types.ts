@@ -38,7 +38,7 @@ export interface Stock {
   createdAt: number
   /** When a person last changed the details. Decides who wins when lists are combined. */
   changedAt: number
-  /** When a cut was last undone, which brings the piece back without changing its details. */
+  /** The last time someone clearly had the piece: they moved it, found it, or undid its cut. */
   restoredAt?: number
   /** The last time someone said the piece was, or was not, in its place. See look.ts for when it counts. */
   look?: Look

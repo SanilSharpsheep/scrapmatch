@@ -56,7 +56,9 @@ const newStock = (input: StockInput, cutFrom?: string): Stock => ({
 
 /** A saved edit. Optional fields that were cleared have to disappear, not linger. */
 function edited(current: Stock, input: StockInput): Stock {
-  const next: Stock = { ...current, ...input, changedAt: afterLook(current), revision: current.revision + 1 }
+  const now = afterLook(current)
+  // Whoever moves a piece had it in their hands.
+  const next: Stock = { ...current, ...input, changedAt: now, ...(input.bin === current.bin ? {} : { restoredAt: now }), revision: current.revision + 1 }
   if (!input.photo) delete next.photo
   if (!input.sizeFrom) delete next.sizeFrom
   return next

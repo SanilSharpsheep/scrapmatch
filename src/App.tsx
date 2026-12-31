@@ -449,7 +449,7 @@ export function App() {
             else await store.addStock(input, dialog.leftoverOf?.id)
             if (!another) setDialog(null)
             tell(
-              `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${dialog.stock && isMissing(dialog.stock) ? ' It counts as on the rack again.' : ''}${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
+              `${input.displayId} ${dialog.stock ? 'updated' : 'added'} in ${input.bin}.${dialog.stock && isMissing(dialog.stock) ? (input.bin === dialog.stock.bin ? ' It is still marked as not found.' : ' It counts as on the rack again.') : ''}${store.kind === 'personal' ? ' Saved in this browser.' : ''}`,
             )
           }}
         />

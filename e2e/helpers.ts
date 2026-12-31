@@ -81,6 +81,8 @@ export async function addPiece(page: Page, fields: PieceFields = PLATE) {
   await fillPiece(page, fields)
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Focus moves to the message. Typing before that would go nowhere.
+  await expect(page.getByTestId('notice')).toBeFocused()
 }
 
 export async function fillPart(page: Page, f: Partial<Record<'name' | 'material' | 'thickness' | 'width' | 'height' | 'margin' | 'price', string>>) {
