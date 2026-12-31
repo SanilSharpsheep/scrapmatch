@@ -30,7 +30,7 @@ const changes = {
   lostCut: 'Remove leftovers from canceled cuts',
   leftoverUsed: 'Leftover already used, so check the rack',
   sameId: 'Skip duplicate IDs',
-  usedTwice: 'Keep only the earlier cut',
+  usedTwice: 'Count only the earlier cut',
 } satisfies Record<keyof MergeReport, string>
 
 const categories = Object.keys(changes) as (keyof MergeReport)[]
