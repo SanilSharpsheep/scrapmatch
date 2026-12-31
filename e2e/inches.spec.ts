@@ -110,7 +110,7 @@ test('a price saved in inches by version 1.3.0 is asked for again, not read ten 
   await page.goto('/')
   await units(page, 'in').check()
   await fillPart(page, { name: 'Bracket', price: '300' })
-  await page.waitForTimeout(600)
+  await page.waitForTimeout(1500) // It is saved shortly after the last key.
   await page.reload()
   await expect(page.locator('#part-price')).toHaveValue('300')
   // Take away the mark that 1.3.0 did not write. The app saves the form again
