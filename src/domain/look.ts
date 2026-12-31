@@ -25,6 +25,17 @@ export function newerLook(a?: Look, b?: Look): Look | undefined {
   return `${a.found} ${a.bin}` >= `${b.found} ${b.bin}` ? a : b
 }
 
+/**
+ * The look to keep when two lists differ. One at the shelf where the piece is kept now
+ * says more than a newer one at a shelf it had already left. One that is older than the
+ * last change can never count again, so it is left out and both lists end up the same.
+ */
+export function lookFor(kept: Stock, a?: Look, b?: Look): Look | undefined {
+  const current = [a, b].map((look) => (look && look.at >= Math.max(kept.changedAt, kept.restoredAt ?? 0) ? look : undefined))
+  const [mine, theirs] = current.map((look) => (look?.bin === kept.bin ? look : undefined))
+  return newerLook(mine, theirs) ?? newerLook(current[0], current[1])
+}
+
 /** Now, or just after the last look when that came from a clock running ahead of this one. */
 export const afterLook = (s: Stock): number => Math.max(Date.now(), (s.look?.at ?? -1) + 1)
 

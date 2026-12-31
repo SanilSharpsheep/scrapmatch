@@ -46,6 +46,8 @@ export async function startTour(unit: Unit): Promise<boolean> {
       },
       {
         element: '.result-head',
+        // The next steps talk about this answer, so it has to stay.
+        disableActiveInteraction: true,
         popover: {
           title: 'Where to look first',
           description: 'All five pieces were checked. The one in A1 fits, but it is a big sheet to cut up for a small plate.',

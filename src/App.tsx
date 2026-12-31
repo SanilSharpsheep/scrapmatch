@@ -330,7 +330,7 @@ export function App() {
         {gated && (
           <LoginPage
             profile={profile}
-            savedPieces={personalState.status === 'ready' ? personalState.data.stock.filter(isOnRack).length : 0}
+            savedPieces={personalState.status === 'ready' ? personalState.data.stock.filter((s) => s.status === 'available').length : 0}
             onCreate={(input) => {
               profiles.create(input)
               refreshProfile()

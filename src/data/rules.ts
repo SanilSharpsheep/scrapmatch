@@ -1,4 +1,4 @@
-import { afterLook, lastSeen } from '../domain/look'
+import { afterLook, isMissing, lastSeen } from '../domain/look'
 import { mergeTeam, type TeamState } from '../domain/merge'
 import { areaOf, checkPiece } from '../domain/match'
 import type { PartRequest, Reuse, Stock, StockInput } from '../domain/types'
@@ -32,6 +32,9 @@ export function planReuse(
   if (!current) throw new StoreProblem('missing', `${name} was removed. Nothing was recorded.`)
   if (current.status !== 'available') {
     throw new StoreProblem('used', `${name} was already marked as used. Nothing new was recorded.`)
+  }
+  if (isMissing(current)) {
+    throw new StoreProblem('changed', `${name} was just marked as not there. Nothing was recorded. If you have it, press Found it first.`)
   }
   if (current.revision !== expected.revision) {
     throw new StoreProblem('changed', `${name} was edited after this result was worked out. Nothing was recorded. Check the updated matches.`)
@@ -90,7 +93,8 @@ export function planLook(current: Stock | undefined, expected: { displayId: stri
   }
   // Never older than the details, even when those came from a clock running ahead.
   const at = Math.max(afterLook(current), lastSeen(current))
-  return { ...current, look: { at, bin: current.bin, found }, revision: current.revision + 1 }
+  // Finding it also counts as putting it back, so a later look cannot make an old delete win again.
+  return { ...current, look: { at, bin: current.bin, found }, ...(found ? { restoredAt: at } : {}), revision: current.revision + 1 }
 }
 
 /** The cut a leftover came from, even while an earlier cut of the same piece counts instead. */

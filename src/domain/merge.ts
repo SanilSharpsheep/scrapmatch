@@ -1,4 +1,4 @@
-import { isMissing, lastSeen, newerLook } from './look'
+import { isMissing, lastSeen, lookFor } from './look'
 import type { Reuse, Stock } from './types'
 
 /**
@@ -13,7 +13,7 @@ import type { Reuse, Stock } from './types'
  *     is kept inside it. Undoing the earlier one brings the later one forward.
  *  4. Deleted pieces and undone uses leave a small marker behind, so an old
  *     copy of the list cannot bring them back.
- *  5. The newest look at the shelf wins, apart from the details. Rule 2 comes first.
+ *  5. The newest look at the shelf it is kept on wins, apart from the details. Rule 2 comes first.
  */
 
 /** A marker for something deleted or undone. The ID is never reused. */
@@ -99,8 +99,8 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
     if (!own) all.set(s.id, s)
     else {
       const restoredAt = Math.max(own.restoredAt ?? 0, s.restoredAt ?? 0)
-      const look = newerLook(own.look, s.look)
-      all.set(s.id, { ...newer(own, s), ...(restoredAt ? { restoredAt } : {}), ...(look ? { look } : {}) })
+      const kept = { ...newer(own, s), ...(restoredAt ? { restoredAt } : {}) }
+      all.set(s.id, { ...kept, look: lookFor(kept, own.look, s.look) })
     }
   }
 
@@ -156,6 +156,7 @@ export function mergeTeam(mine: TeamState, theirs: TeamState): { state: TeamStat
     const status = useOf.has(chosen.id) ? 'used' : 'available'
     if (!own) {
       report.added.push(chosen.displayId)
+      if (isMissing({ ...chosen, status })) report.nowMissing.push(chosen.displayId)
       stock.push({ ...chosen, status, revision: 1 })
       continue
     }

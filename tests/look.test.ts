@@ -100,7 +100,8 @@ describe('a piece that was not there', () => {
     const old = get(s)
     await s.noteLook(old, false)
     await expect(s.noteLook(old, true)).rejects.toMatchObject({ code: 'changed' })
-    await expect(s.confirmReuse(get(s), request())).rejects.toMatchObject({ code: 'no-fit' })
+    // The question was already open when someone else marked it.
+    await expect(s.confirmReuse(old, request())).rejects.toThrow('AL-1 was just marked as not there.')
     await s.noteLook(get(s), true)
     await s.confirmReuse(get(s), request())
     await expect(s.noteLook(get(s), false)).rejects.toMatchObject({ code: 'used' })
@@ -168,6 +169,56 @@ describe('combining lists', () => {
     expect(read(a).stock.map((s) => s.displayId)).toEqual(['AL-2'])
   })
 
+  it('a delete that someone overruled by finding the piece stays overruled when it goes missing later', async () => {
+    const { a, b } = await pair()
+    const c = new MemoryStore('temporary')
+    await send(a, c)
+    await a.removeStock(get(a).id, get(a).revision)
+    tick()
+    await b.noteLook(get(b), true)
+    tick()
+    await send(b, c)
+    tick()
+    await c.noteLook(get(c), false)
+    const files = await Promise.all([a, b, c].map(async (s) => (await readList(await writeList(read(s)))).team!))
+    for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+      const all = new MemoryStore('temporary')
+      for (const i of order) await all.combine(files[i])
+      expect(read(all).stock.map(isMissing), order.join()).toEqual([true])
+    }
+  })
+
+  it('a look at the old shelf does not undo a look at the new one', async () => {
+    const { a, b } = await pair()
+    await b.updateStock(get(b).id, get(b).revision, input('AL-1', 250, 'C4'))
+    tick()
+    await b.noteLook(get(b), false)
+    tick()
+    await a.noteLook(get(a), false)
+    expect(await send(a, b)).toMatchObject({ nowFound: [] })
+    expect(isMissing(get(b))).toBe(true)
+    await agree(a, b)
+    expect(get(a).bin).toBe('C4')
+    expect(isMissing(get(a))).toBe(true)
+  })
+
+  it('a mark that was cleared stays cleared when the clock there runs ahead', async () => {
+    const { a, b } = await pair()
+    vi.setSystemTime(Date.now() + 3_600_000)
+    await a.noteLook(get(a), false)
+    await a.updateStock(get(a).id, get(a).revision, input('AL-1', 240))
+    const file = await writeList(read(a))
+    vi.setSystemTime(Date.now() - 3_600_000)
+    await b.combine((await readList(file)).team!)
+    expect(isMissing(get(b))).toBe(false)
+  })
+
+  it('says when a new piece is already marked', async () => {
+    const { a } = await pair()
+    await a.noteLook(get(a), false)
+    expect(describeMerge(await send(a, new MemoryStore('temporary'))).text).toBe('Lists combined: 1 added, 1 not found.')
+  })
+
   it('keeps the note when an older version, which drops it, sends the list back', async () => {
     const { a } = await pair()
     await a.noteLook(get(a), false)
@@ -195,7 +246,7 @@ describe('combining lists', () => {
       return Math.floor((seed / 2 ** 32) * max)
     }
     let marked = 0
-    for (let round = 0; round < 200; round++) {
+    for (let round = 0; round < 500; round++) {
       const { a, b } = await pair('S-1', 'S-2', 'S-3')
       const c = new MemoryStore('temporary')
       await send(a, c)

@@ -20,7 +20,9 @@ test('one press moves on to the next best piece, and Found it brings the first o
   await expect(page.locator('.result-head')).toContainText('The only one left that fits.')
   // It is off the drawn rack, and listed with the reason.
   await expect(page.locator('.rack-panel .rack-piece')).toHaveCount(4)
-  await expect(page.getByRole('listitem').filter({ hasText: 'AL-014 in B2' })).toContainText('Not in B2 when someone looked on')
+  const row = page.getByRole('listitem').filter({ hasText: 'AL-014 in B2' })
+  await expect(row).toHaveCount(1) // The old row slides out first.
+  await expect(row).toContainText('Not in B2 when someone looked on')
 
   await pause(page)
   await notThere(page, 'AL-021').press('Enter')
@@ -128,4 +130,49 @@ test('a teammate sees it after combining lists', async ({ page, browser, baseURL
   await second.getByRole('button', { name: 'Found it: AL-001' }).click()
   await expect(second.getByTestId('notice')).toHaveText('AL-001 is back on the rack in Rack B / Bin 2.')
   await context.close()
+})
+
+test('the words match what is really left', async ({ page }) => {
+  await openSample(page)
+  // Only a turned piece is left, and a piece that would have fit is missing.
+  await notThere(page, 'AL-021').click()
+  await expect(page.getByRole('heading', { name: 'Nothing else fits this part' })).toBeFocused()
+  await expect(page.getByText('Nothing else fits the way the part was entered, but turning it would help.')).toBeVisible()
+  // A wrong press can be taken back quickly.
+  await page.waitForTimeout(450)
+  await page.getByTestId('not-there').getByRole('button', { name: 'Found it: AL-021' }).click()
+  await expect(heading(page)).toHaveText('Check A1 first')
+  // The smallest piece is still the smallest one when only a bigger one is missing.
+  await rotation(page).check()
+  await page.getByRole('radio', { name: /AL-021/ }).first().check()
+  await pause(page)
+  await notThere(page, 'AL-021').click()
+  await expect(heading(page)).toHaveText('Check B2 first')
+  await expect(page.locator('.result-head')).toContainText('The only one left that fits.')
+})
+
+test('the guided tour keeps the answer it talks about', async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('button', { name: 'Guided tour' }).click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('.driver-popover-title')).toHaveText('Where to look first')
+  await page.waitForTimeout(600)
+  const box = (await notThere(page, 'AL-021').boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(400)
+  await expect(heading(page)).toHaveText('Check A1 first')
+})
+
+test('a missing piece still counts as saved on the login page', async ({ page }) => {
+  await page.goto('/')
+  await addPiece(page)
+  await fillPart(page, PART)
+  await rotation(page).check()
+  await page.getByRole('button', { name: 'Find matches' }).click()
+  await notThere(page, 'AL-001').click()
+  await expect(page.getByTestId('not-there')).toBeVisible()
+  const other = await page.context().newPage()
+  await other.addInitScript(() => localStorage.removeItem('scrapmatch.profile'))
+  await other.goto('/#inventory')
+  await expect(other.getByText(/1 piece is already saved/)).toBeVisible()
 })

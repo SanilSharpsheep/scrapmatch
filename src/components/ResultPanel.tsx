@@ -2,7 +2,7 @@ import { Check, Printer, RotateCw, SearchX, X } from 'lucide-react'
 import type { Ref } from 'react'
 import { edgeWord, hasEdgeSpace } from '../domain/cutter'
 import { describePlacement, describeShortfall, explainMatch, explainRejection, explainTight } from '../domain/explain'
-import { defaultOrientation, isNearMiss, isSquare, isTight, place, type MissingFit } from '../domain/match'
+import { areaOf, defaultOrientation, isNearMiss, isSquare, isTight, place, type MissingFit } from '../domain/match'
 import { materialLabel } from '../domain/materials'
 import type { Zero } from '../domain/setup'
 import type { Match, Orientation, PartRequest, Placement, SizeRejection, Stock } from '../domain/types'
@@ -76,6 +76,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
   const canTurn = !isSquare(request)
   const previewing = match !== undefined && shown !== match.orientation
   const valueCents = estimateValueCents(request)
+  const missingSmaller = missing.some((m) => areaOf(m.stock) < areaOf(stock))
 
   return (
     <section className="result" aria-labelledby="result-title">
@@ -113,7 +114,7 @@ export function ResultPanel({ headingRef, request, inventory, fitIds, subject, r
         {match && (
           <p className="quiet">
             {/* The offer above already compares the pieces, so it takes the place of this line. */}
-            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : missing.length > 0 ? (total === 1 ? 'The only one left that fits.' : 'Smallest one left that fits.') : total === 1 ? 'The only piece that fits.' : 'Smallest piece that fits.'}
+            {rank > 0 ? (smallerFits ? 'A smaller piece also fits.' : 'Another piece with the same area also fits.') : turnFor ? '' : total === 1 ? (missing.length > 0 ? 'The only one left that fits.' : 'The only piece that fits.') : missingSmaller ? 'Smallest one left that fits.' : 'Smallest piece that fits.'}
             {keeps && !(turnFor && rank === 0) &&
               ` ${keeps.stock.displayId} would be ${formatPercent(keeps.utilization)} used, and stays available for a bigger part.`}
             {nudges}

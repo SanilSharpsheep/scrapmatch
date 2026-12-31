@@ -48,6 +48,8 @@ interface Props {
 
 /** The next piece's button lands where this one was, so a double press must not set that one aside too. */
 const LOOK_AGAIN_MS = 800
+/** Shorter for Found it, so a wrong press can be taken back quickly. */
+const FOUND_AGAIN_MS = 400
 
 /** How long the "doesn't fit" view holds before the part is shown turned. */
 const HOLD_MS = 1100
@@ -78,11 +80,14 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
     setFocusResult((n) => n + 1)
   }, [inventory])
   const look = async (stock: Stock, found: boolean) => {
-    if (Date.now() - lookedAt.current < LOOK_AGAIN_MS) return
+    if (Date.now() - lookedAt.current < (found ? FOUND_AGAIN_MS : LOOK_AGAIN_MS)) return
     lookedAt.current = Date.now()
     stopPlayback()
     refocus.current = true
-    if (!(await onLook(stock, found))) refocus.current = false
+    if (!(await onLook(stock, found))) {
+      refocus.current = false
+      lookedAt.current = 0
+    }
     // Back to the best answer, whether that is the piece that turned up or the next one.
     else setFinder((old) => ({ ...old, selectedId: null }))
   }
@@ -262,7 +267,7 @@ export function FindView({ finder, setFinder, inventory, sample, samplePrice, on
       </div>
       <div className="finder-result">
         <p className="visually-hidden" role="status">
-          {announce(result, request, unit)}
+          {announce(result, request, unit, missing.length > 0)}
           {missing.length > 0 && ` ${missing[0].stock.displayId} would fit, but it was not in ${missing[0].stock.bin}.`}
           {thicknessNote && ` ${thicknessNote}`}
         </p>
@@ -379,10 +384,10 @@ function pickSubject(result: MatchResult, selectedId: string | null): Match | Si
   return miss ?? result.matches[0]
 }
 
-function announce(result: MatchResult | undefined, request: PartRequest | undefined, unit: Unit): string {
+function announce(result: MatchResult | undefined, request: PartRequest | undefined, unit: Unit, someMissing: boolean): string {
   if (!result || !request) return 'The form needs fixing before matches can be shown.'
   const [best] = result.matches
-  if (!best) return 'No piece fits this part.'
+  if (!best) return someMissing ? 'Nothing else fits this part.' : 'No piece fits this part.'
   return `${plural(result.matches.length, 'piece fits', 'pieces fit')}. Best match is ${best.stock.displayId} in ${best.stock.bin}. ${explainMatch(best, request, unit)} It uses ${formatPercent(best.utilization)} of the piece.`
 }
 
@@ -401,6 +406,7 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, missin
 }) {
   const n = result.unlockedByRotation
   const room = roomAcrossPieces(result)
+  const one = missing.length > 0 ? 'No other piece' : 'No single piece'
   const nothingLeft = inventory.length > 0 && !inventory.some(isOnRack)
   const allUsed = nothingLeft && inventory.every((s) => s.status === 'used')
   const unit = useUnit()
@@ -414,7 +420,7 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, missin
   return (
     <section className="panel empty">
       <h2 ref={headingRef} tabIndex={-1}>
-        {inventory.length === 0 ? 'Your inventory is empty' : room > 0 ? `No single piece holds all ${quantity}` : missing.length > 0 ? 'Nothing else fits this part' : 'No piece fits this part'}
+        {inventory.length === 0 ? 'Your inventory is empty' : room > 0 ? `${one} holds all ${quantity}` : missing.length > 0 ? 'Nothing else fits this part' : 'No piece fits this part'}
       </h2>
       <p>
         {inventory.length === 0
@@ -423,12 +429,12 @@ function NoMatch({ headingRef, result, request, thicknessNote, inventory, missin
             ? `Every piece in this inventory is already marked as used${allUsed ? '' : ' or not found'}.`
             : n > 0
               ? room > 0
-                ? `No piece holds all ${quantity} the way the part was entered, but turning it would help.`
-                : 'Nothing fits the way the part was entered, but turning it would help.'
+                ? `${missing.length > 0 ? 'No other piece' : 'No piece'} holds all ${quantity} the way the part was entered, but turning it would help.`
+                : `${missing.length > 0 ? 'Nothing else' : 'Nothing'} fits the way the part was entered, but turning it would help.`
               : room >= quantity
                 ? `Used together, the pieces below have room for ${room}. Choose Show on one to plan part of the job from it.`
                 : room > 0
-                  ? `Used together, the pieces below have room for ${room}. You would need new stock for ${quantity - room} more.`
+                  ? `Used together, the pieces below have room for ${room}. ${missing.length > 0 ? 'Unless a missing piece turns up, you' : 'You'} would need new stock for ${quantity - room} more.`
               : 'The reasons are listed below. Check the closest ones by hand, or add another piece.'}
       </p>
       {thicknessNote && (

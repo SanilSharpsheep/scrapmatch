@@ -177,7 +177,9 @@ export async function readList(
       throw new TransferProblem(`The cut for ${name} is damaged. Nothing was changed.`)
     }
     const restoredAt = time(raw.restoredAt)
-    const look = readLook(raw.look)
+    // Compare the times as written. A clock running ahead makes both "now" here, and then the order is lost.
+    const lastChange = Math.max(Number(raw.changedAt) || 0, Number(raw.restoredAt) || 0)
+    const look = Number(object(raw.look).at) < lastChange ? undefined : readLook(raw.look)
     const piece: Stock = {
       ...input,
       id,
